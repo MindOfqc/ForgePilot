@@ -23,6 +23,13 @@ def main() -> None:
             db.commit()
             db.refresh(repo)
 
+        # Local demo uses keyword fallback without a vector service.
+        from app.services.rag.knowledge_base import get_or_create_config
+        config = get_or_create_config(db, repo.id)
+        config.retrieval_method = "hybrid"
+        config.score_threshold_enabled = False
+        db.commit()
+
         if db.query(Issue).filter(Issue.repo_id == repo.id).count() == 0:
             issues = [
                 Issue(repo_id=repo.id, github_issue_id=101, number=1, title="Login API returns 500 when token expires", body="JWT expires and backend returns 500 instead of 401.", state="open", labels=["bug", "auth"], author="alice", assignees=[], created_at=datetime.now(timezone.utc)),

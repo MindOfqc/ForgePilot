@@ -24,6 +24,7 @@ from app.api.routes import (
     skills,
     webhooks,
     workspaces,
+    accounts,
 )
 from app.core.config import settings
 from app.db.models import Base
@@ -45,6 +46,27 @@ def _cors_origin_regex() -> str | None:
 def create_app() -> FastAPI:
     app = FastAPI(title=settings.app_name, version="0.1.0")
 
+    @app.middleware("http")
+    async def account_gate(request, call_next):
+        path = request.url.path
+        public = {"/api/account/email-code", "/api/account/register", "/api/account/challenge", "/api/account/login", "/api/account/logout"}
+        if path.startswith("/api/") and path not in public:
+            if path == "/api/webhooks/github" and settings.github_webhook_secret:
+                return await call_next(request)
+            from app.db.session import SessionLocal
+            db = SessionLocal()
+            try:
+                if not accounts.current_account(request.cookies.get(accounts.COOKIE), db):
+                    return JSONResponse(status_code=401, content={"detail": "请先登录"})
+            finally:
+                db.close()
+        if path.startswith("/api/") and request.method in {"POST", "PUT", "PATCH", "DELETE"} and path != "/api/webhooks/github":
+            import re
+            origin = request.headers.get("origin")
+            if origin and origin not in _cors_origins() and not (_cors_origin_regex() and re.fullmatch(_cors_origin_regex(), origin)):
+                return JSONResponse(status_code=403, content={"detail": "来源不被允许"})
+        return await call_next(request)
+
     @app.exception_handler(MilvusUnavailableError)
     async def milvus_unavailable_handler(_request, exc: MilvusUnavailableError) -> JSONResponse:
         return JSONResponse(
@@ -60,6 +82,7 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
 
+    app.include_router(accounts.router, prefix="/api/account", tags=["accounts"])
     app.include_router(repos.router, prefix="/api/repos", tags=["repos"])
     app.include_router(conversations.router, prefix="/api/repos", tags=["conversations"])
     app.include_router(workspaces.router, prefix="/api/workspaces", tags=["workspaces"])

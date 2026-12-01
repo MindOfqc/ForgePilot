@@ -80,6 +80,14 @@ class Settings(BaseSettings):
 
     token_encryption_key: str = "change-me-in-local-dev"
     demo_mode: bool = True
+    mail_host: str = "smtp.qq.com"
+    mail_port: int = 465
+    mail_username: str = ""
+    mail_password: str = ""
+    mail_from: str = ""
+    mail_use_ssl: bool = True
+    account_cookie_secure: bool = False
+    login_geo_enabled: bool = True
     github_webhook_secret: str | None = None
     feishu_feedback_webhook_url: str | None = None
     feedback_trace_base_url: str | None = None

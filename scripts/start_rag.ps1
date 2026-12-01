@@ -87,18 +87,6 @@ try {
         Pop-Location
     }
 
-    $demoRepositories = Invoke-RestMethod -Uri "http://127.0.0.1:$BackendPort/api/repos" -TimeoutSec 5
-    $demoRepository = $demoRepositories | Where-Object { $_.full_name -eq "course-demo/devflow-sample-api" } | Select-Object -First 1
-    if (-not $demoRepository) {
-        throw "没有找到初始化后的演示仓库。"
-    }
-    Invoke-RestMethod `
-        -Method Patch `
-        -Uri "http://127.0.0.1:$BackendPort/api/rag/repositories/$($demoRepository.id)/config" `
-        -ContentType "application/json" `
-        -Body '{"retrieval_method":"hybrid","score_threshold_enabled":false}' `
-        -TimeoutSec 10 | Out-Null
-
     $frontendProcess = Start-Process `
         -FilePath "npm.cmd" `
         -ArgumentList @("run", "dev", "--", "-p", "$FrontendPort") `
