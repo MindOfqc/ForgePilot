@@ -22,24 +22,31 @@
 
 ## 界面演示
 
-![ForgePilot 工作台界面演示](docs/assets/forgepilot-demo.gif)
+### 工作台与手绘多彩图标
 
-<p align="center"><sub>Issue 工作台、PR 详情与 CI 失败详情。截图采自本地生产构建，页面使用项目内置演示数据。</sub></p>
+![ForgePilot 工作台与手绘多彩图标](docs/assets/forgepilot-workspace-icons.jpg)
+
+### WebSocket 交流室
+
+![ForgePilot 交流室、问题反馈与管理员标识](docs/assets/forgepilot-community-room.jpg)
+
+<p align="center"><sub>图片来自公开提交 47b7d8e 的本地生产构建，页面内容使用本地演示数据。</sub></p>
 
 ## 快速体验
 
-本地演示会预置 `course-demo/devflow-sample-api`，你可以浏览 Issue、PR 和 CI 页面。演示不需要 GitHub Token 或 LLM Key；它使用 SQLite 和确定性 Embedding，不代表完整向量检索或模型生成效果。
+本地演示会预置 `course-demo/devflow-sample-api`，你可以浏览 Issue、PR 和 CI 页面。浏览演示不需要 GitHub Token 或 LLM Key；首次注册账号需要配置 QQ 邮箱 SMTP 授权码，账号与管理员设置见[账号与交流室指南](docs/guides/accounts-and-community.md)。演示使用 SQLite 和确定性 Embedding，不代表完整向量检索或模型生成效果。
 
 **环境：** Windows PowerShell、Python 3.10+、Node.js 18.18+、[uv](https://docs.astral.sh/uv/) 和 npm。
 
 ```powershell
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 uv venv backend/.venv
 uv pip install --python backend/.venv/Scripts/python.exe -r backend/requirements.txt
 npm --prefix frontend ci
 .\scripts\start_rag.ps1
 ```
 
-打开 `http://127.0.0.1:3000`。启动脚本会显示前后端进程号和停止命令；也可以用 `-BackendPort`、`-FrontendPort` 指定端口。
+首次注册前，在 `.env` 中配置 QQ 邮箱 SMTP 主机、账号和邮箱授权码。打开 `http://127.0.0.1:3000` 后用邮箱验证码注册；管理员账号通过 `scripts/set_admin.py` 设置。启动脚本会显示前后端进程号和停止命令；也可以用 `-BackendPort`、`-FrontendPort` 指定端口。
 
 演示时可以依次查看：
 
@@ -59,29 +66,10 @@ npm --prefix frontend ci
 | 项目知识与代码 | 搜索项目文档和批准的长期记忆；代码与实时 GitHub 状态通过对应数据源查询 |
 | 可审核操作 | 将 GitHub 写入操作整理为 ActionDraft，先由用户确认再执行 |
 | 评测与回归 | 运行固定评测集，保存检索证据、工具轨迹、指标和诊断信息 |
-
-<details>
-<summary>查看单页截图</summary>
-
-### 工作台与 Issue
-
-![ForgePilot 工作台中的 Issue 列表](docs/assets/forgepilot-overview.jpg)
-
-### Pull Request 详情
-
-![ForgePilot 中的 PR 文件变更详情](docs/assets/forgepilot-pr-detail.jpg)
-
-### CI 失败详情
-
-![ForgePilot 中的 CI 失败日志摘要](docs/assets/forgepilot-ci-detail.jpg)
-
-### PR 审核与 CI 运行列表
-
-| Pull Request 审核列表 | CI 工作流运行列表 |
-| --- | --- |
-| ![ForgePilot 中的 PR 审核列表](docs/assets/forgepilot-prs.jpg) | ![ForgePilot 中的 CI 运行列表](docs/assets/forgepilot-ci.jpg) |
-
-</details>
+| 账号与登录 | QQ 邮箱验证码注册，邮箱与密码登录；点击登录后进行滑块验证 |
+| 管理面板 | 查看登录统计、登录 IP 与估算地点；管理员头像带专属装饰和标识 |
+| 开发者交流 | 通过 WebSocket 在公共交流室对话，或提交使用问题反馈 |
+| 手绘多彩图标 | 用统一的彩色手绘风格呈现导航、功能入口和交流室图标 |
 
 ## 完整运行
 
@@ -152,6 +140,7 @@ flowchart LR
 
 - [系统设计](docs/architecture/system_design.md)
 - [Agent 工作流](docs/architecture/agent_workflow.md)
+- [账号与交流室](docs/guides/accounts-and-community.md)
 - [安全设计](docs/architecture/security.md)
 - [数据库结构](docs/architecture/database_schema.md)
 - [API 文档](docs/api/openapi.md)
@@ -161,6 +150,7 @@ flowchart LR
 
 ## 演示与集成边界
 
-- 截图与动图展示的是 ForgePilot 的真实界面，记录内容来自本地种子数据，不是实时 GitHub 仓库。
+- README 截图展示的是 ForgePilot 的真实界面，内容来自本地种子数据，不是实时 GitHub 仓库。
 - `scripts/start_rag.ps1` 关闭 Milvus 并使用确定性 Embedding，适用于界面与结构化演示；完整向量检索需要按 `.env.example` 启动 PostgreSQL、etcd、MinIO 和 Milvus。
 - 模型分析需要配置 LLM；同步 GitHub 数据需要配置 GitHub 访问凭据。
+- 管理面板展示登录 IP 和估算地点；IP 地理位置仅为估算值。当前仓库和工作区沿用共享演示权限，尚未按账号隔离；交流室消息对所有登录用户可见。不要将含私有仓库、凭据或本机文件的实例直接开放给不受信任的注册用户，详见[账号与交流室指南](docs/guides/accounts-and-community.md)。
