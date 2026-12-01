@@ -28,6 +28,12 @@
 
 <p align="center"><sub>展示项目与会话导航、Issue/PR/CI 工作区和 AI 协作区；页面使用本地演示数据。</sub></p>
 
+### 交流室与问题反馈
+
+![ForgePilot 实际交流室页面，包含用户对话、管理员回复和问题反馈](docs/assets/forgepilot-community-room.jpg)
+
+<p align="center"><sub>此图来自项目当前代码的本地生产页面，消息为演示数据；页面展示 WebSocket 连接、普通交流、管理员回复和问题反馈。</sub></p>
+
 ## 快速体验
 
 本地演示会预置 `course-demo/devflow-sample-api`，你可以浏览 Issue、PR 和 CI 页面。浏览演示不需要 GitHub Token 或 LLM Key；首次注册账号需要配置 QQ 邮箱 SMTP 授权码，账号与管理员设置见[账号与交流室指南](docs/guides/accounts-and-community.md)。演示使用 SQLite 和确定性 Embedding，不代表完整向量检索或模型生成效果。
