@@ -43,6 +43,10 @@ backend/.data/
 backend/forgepilot_demo.db
 forgepilot_demo.db
 
+# Local visual review and generated personal resume documents
+/design-qa.md
+/docs/resume-templates/
+
 # Editor / OS
 .DS_Store
 Thumbs.db
