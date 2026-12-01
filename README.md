@@ -2,7 +2,7 @@
 
 <p align="center">
   <strong>面向 GitHub 研发协作的 AI 工作台</strong><br />
-  将 Issue、Pull Request、CI、代码工作区与项目知识放进一个可追溯的协作流程。
+  围绕 Issue 分诊、PR Review、CI 故障定位、项目知识检索与团队交流，构建可追溯的研发协作流程。
 </p>
 
 <p align="center">
@@ -22,17 +22,19 @@
 
 ## 界面演示
 
-### 当前工作台
+以下截图于 2026-12-01 基于 ForgePilot 当前界面截取；Issue、PR、CI 与交流消息均为本地演示数据。
 
-![ForgePilot 当前工作台界面与手绘多彩图标](docs/assets/forgepilot-workspace-current.png)
+### AI 研发协作工作台
 
-<p align="center"><sub>展示项目与会话导航、Issue/PR/CI 工作区和 AI 协作区；页面使用本地演示数据。</sub></p>
+![ForgePilot AI 研发协作工作台，展示项目会话、AI 助手和 Issue、PR、CI 工作区](docs/assets/forgepilot-workspace-2026-12-01.png)
 
-### 交流室与问题反馈
+<p align="center"><sub>左侧管理项目与会话，中间进行 AI 协作，右侧集中浏览 Issue、PR 和 CI 状态。</sub></p>
 
-![ForgePilot 实际交流室页面，展示手绘纸感风格、用户对话、管理员回复、问题反馈和完整输入区](docs/assets/forgepilot-community-room.jpg)
+### 开发者交流室
 
-<p align="center"><sub>页面采用热点雷达式的纸感配色与手绘气泡，展示普通交流、管理员回复、问题反馈和完整输入区；图中消息为本地演示数据。</sub></p>
+![ForgePilot 开发者交流室，展示公开对话、管理员回复、问题反馈和消息输入区](docs/assets/forgepilot-community-room-2026-12-01.jpg)
+
+<p align="center"><sub>用户可在公共交流室分享使用体验、提交问题反馈并查看管理员回复；图中消息为本地演示数据。</sub></p>
 
 ## 快速体验
 
