@@ -207,3 +207,9 @@ def logout(request: Request, response: Response, db: Session = Depends(get_db)):
         db.commit()
     response.delete_cookie(COOKIE, path="/")
     return {"message": "已退出"}
+
+
+@router.get("/admin/stats")
+def stats(_admin: Account = Depends(require_admin), db: Session = Depends(get_db)):
+    rows = db.query(LoginEvent, Account).join(Account, LoginEvent.account_id == Account.id).order_by(LoginEvent.created_at.desc()).limit(100).all()
+    return {"users": db.query(func.count(Account.id)).scalar(), "logins": db.query(func.count(LoginEvent.id)).scalar(), "active_users": db.query(func.count(func.distinct(LoginEvent.account_id))).filter(LoginEvent.created_at >= now() - timedelta(days=7)).scalar(), "events": [{"email": a.email, "ip": e.ip_address, "location": e.location, "created_at": e.created_at.isoformat() + "Z"} for e, a in rows]}

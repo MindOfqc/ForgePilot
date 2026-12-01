@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { AccountGate } from "@/components/account";
+import { AccountGate, useAccount } from "@/components/account";
 
 const navItems = [
   { href: "/", label: "Workspace" },
@@ -22,13 +22,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
 function ShellContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const account = useAccount();
 
   return (
     <>
       <header className="app-header">
         <Link href="/" className="app-brand">ForgePilot AI</Link>
         <nav className="app-navigation" aria-label="主导航">
-          {navItems.map(({ href, label }) => (
+          {[...navItems, ...(account?.is_admin ? [{ href: "/admin", label: "管理面板" }] : [])].map(({ href, label }) => (
             <Link
               key={href}
               href={href}
