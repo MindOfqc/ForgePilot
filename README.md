@@ -22,15 +22,11 @@
 
 ## 界面演示
 
-### 工作台与手绘多彩图标
+### 当前工作台
 
-![ForgePilot 工作台与手绘多彩图标](docs/assets/forgepilot-workspace-icons.jpg)
+![ForgePilot 当前工作台界面与手绘多彩图标](docs/assets/forgepilot-workspace-current.png)
 
-### WebSocket 交流室
-
-![ForgePilot 交流室、问题反馈与管理员标识](docs/assets/forgepilot-community-room.jpg)
-
-<p align="center"><sub>图片来自公开提交 47b7d8e 的本地生产构建，页面内容使用本地演示数据。</sub></p>
+<p align="center"><sub>展示项目与会话导航、Issue/PR/CI 工作区和 AI 协作区；页面使用本地演示数据。</sub></p>
 
 ## 快速体验
 
