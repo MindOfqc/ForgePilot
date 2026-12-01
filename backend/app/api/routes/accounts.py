@@ -13,12 +13,13 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.db.accounts import Account, AccountRateLimit, AccountSession, EmailCode, LoginEvent, SliderChallenge
+from app.db.accounts import Account, AccountRateLimit, AccountSession, EmailCode, LoginEvent, RoomMessage, SliderChallenge
 from app.db.session import SessionLocal, get_db
 from app.services.account_security import hash_password, verify_password, new_session_token, hash_session_token
 
 router = APIRouter()
 COOKIE = "forgepilot_session"
+connections: set[WebSocket] = set()
 
 
 def now():
@@ -213,3 +214,63 @@ def logout(request: Request, response: Response, db: Session = Depends(get_db)):
 def stats(_admin: Account = Depends(require_admin), db: Session = Depends(get_db)):
     rows = db.query(LoginEvent, Account).join(Account, LoginEvent.account_id == Account.id).order_by(LoginEvent.created_at.desc()).limit(100).all()
     return {"users": db.query(func.count(Account.id)).scalar(), "logins": db.query(func.count(LoginEvent.id)).scalar(), "active_users": db.query(func.count(func.distinct(LoginEvent.account_id))).filter(LoginEvent.created_at >= now() - timedelta(days=7)).scalar(), "events": [{"email": a.email, "ip": e.ip_address, "location": e.location, "created_at": e.created_at.isoformat() + "Z"} for e, a in rows]}
+
+
+def room_item(message: RoomMessage, account: Account) -> dict:
+    return {"id": str(message.id), "name": account.email.split("@")[0], "is_admin": account.is_admin, "content": message.content, "kind": message.kind, "created_at": message.created_at.isoformat() + "Z"}
+
+
+@router.get("/room/messages")
+def room_messages(_account: Account = Depends(require_account), db: Session = Depends(get_db)):
+    rows = db.query(RoomMessage, Account).join(Account, RoomMessage.account_id == Account.id).order_by(RoomMessage.created_at.desc()).limit(100).all()
+    return [room_item(m, a) for m, a in reversed(rows)]
+
+
+@router.websocket("/room/ws")
+async def room_socket(ws: WebSocket):
+    origin = ws.headers.get("origin", "")
+    from app.main import _cors_origin_regex, _cors_origins
+    import re
+    if origin not in _cors_origins() and not (_cors_origin_regex() and re.fullmatch(_cors_origin_regex(), origin)):
+        await ws.close(code=1008)
+        return
+    db = SessionLocal()
+    account = current_account(ws.cookies.get(COOKIE), db)
+    if not account:
+        db.close()
+        await ws.close(code=1008)
+        return
+    await ws.accept()
+    connections.add(ws)
+    try:
+        while True:
+            data = await ws.receive_json()
+            if not isinstance(data, dict):
+                continue
+            content = str(data.get("content", "")).strip()
+            kind = data.get("kind", "chat")
+            if not content or len(content) > 1000 or kind not in ("chat", "feedback"):
+                continue
+            # Recheck revocation and expiration for long-lived connections.
+            if not current_account(ws.cookies.get(COOKIE), db):
+                await ws.close(code=1008)
+                break
+            message = RoomMessage(account_id=account.id, content=content, kind=kind)
+            db.add(message)
+            db.commit()
+            db.refresh(message)
+            item = room_item(message, account)
+            for peer in list(connections):
+                try:
+                    if not current_account(peer.cookies.get(COOKIE), db):
+                        connections.discard(peer)
+                        await peer.close(code=1008)
+                        continue
+                    await peer.send_json(item)
+                except Exception:
+                    connections.discard(peer)
+    except WebSocketDisconnect:
+        pass
+    finally:
+        connections.discard(ws)
+        db.close()
