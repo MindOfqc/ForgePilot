@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { AccountGate } from "@/components/account";
 
 const navItems = [
   { href: "/", label: "Workspace" },
@@ -16,6 +17,10 @@ const navItems = [
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
+  return <AccountGate><ShellContent>{children}</ShellContent></AccountGate>;
+}
+
+function ShellContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
 
   return (
