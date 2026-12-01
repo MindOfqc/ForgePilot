@@ -30,9 +30,9 @@
 
 ### 交流室与问题反馈
 
-![ForgePilot 实际交流室页面，包含用户对话、管理员回复和问题反馈](docs/assets/forgepilot-community-room.jpg)
+![ForgePilot 实际交流室页面，展示手绘纸感风格、用户对话、管理员回复、问题反馈和完整输入区](docs/assets/forgepilot-community-room.jpg)
 
-<p align="center"><sub>此图来自项目当前代码的本地生产页面，消息为演示数据；页面展示 WebSocket 连接、普通交流、管理员回复和问题反馈。</sub></p>
+<p align="center"><sub>页面采用热点雷达式的纸感配色与手绘气泡，展示普通交流、管理员回复、问题反馈和完整输入区；图中消息为本地演示数据。</sub></p>
 
 ## 快速体验
 
