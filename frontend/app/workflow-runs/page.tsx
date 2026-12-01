@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, CheckCircle2, Clock3, Database, GitBranch, Workflow } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Clock3, Database, GitBranch, Workflow } from "@/components/ui/sketch-icons";
 
 import { apiGet } from "@/lib/api";
 import type { Repository } from "@/lib/types";

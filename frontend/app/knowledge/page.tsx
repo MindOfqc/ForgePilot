@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, BookOpen, Database, FileText, GitBranch, Search } from "lucide-react";
+import { ArrowRight, BookOpen, Database, FileText, GitBranch, Search } from "@/components/ui/sketch-icons";
 
 import { apiGet } from "@/lib/api";
 import { formatDate, formatNumber, type KnowledgeBase } from "@/lib/rag";

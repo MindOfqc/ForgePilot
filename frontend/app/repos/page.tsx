@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Folder, Trash2 } from "lucide-react";
+import { Folder, Trash2 } from "@/components/ui/sketch-icons";
 
 import { Card, PageTitle, PrimaryButton } from "@/components/ui/card";
 import { apiDelete, apiGet, apiPost } from "@/lib/api";

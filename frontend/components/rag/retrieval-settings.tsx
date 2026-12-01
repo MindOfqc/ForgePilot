@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, FileSearch, Layers3, Search } from "lucide-react";
+import { Check, FileSearch, Layers3, Search } from "@/components/ui/sketch-icons";
 
 import type { KnowledgeConfig, ModelCatalog, RetrievalMethod } from "@/lib/rag";
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Check, CheckCircle2, Clock3, FileText, Send, ShieldAlert, X } from "lucide-react";
+import { Check, CheckCircle2, Clock3, FileText, Send, ShieldAlert, X } from "@/components/ui/sketch-icons";
 
 import { apiGet, apiPost } from "@/lib/api";
 import type { Repository } from "@/lib/types";

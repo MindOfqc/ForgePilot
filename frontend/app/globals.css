@@ -53,14 +53,19 @@ body {
 }
 
 .app-navigation a {
-  display: grid;
-  place-items: center;
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
   flex: none;
   padding: 2px clamp(.625rem, 1.1vw, 1.25rem) 0;
   border-bottom: 3px solid transparent;
   color: var(--muted-ink);
   font-size: .875rem;
   white-space: nowrap;
+}
+
+.app-navigation a svg {
+  flex: none;
 }
 
 .app-navigation a:hover,

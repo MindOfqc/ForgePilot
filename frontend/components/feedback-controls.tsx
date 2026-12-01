@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, LoaderCircle, ThumbsDown, ThumbsUp, X } from "lucide-react";
+import { Check, LoaderCircle, ThumbsDown, ThumbsUp, X } from "@/components/ui/sketch-icons";
 import { useEffect, useState } from "react";
 
 import { apiPost } from "@/lib/api";

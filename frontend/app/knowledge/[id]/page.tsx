@@ -19,7 +19,7 @@ import {
   Settings,
   TestTube2,
   X
-} from "lucide-react";
+} from "@/components/ui/sketch-icons";
 
 import { RetrievalSettings } from "@/components/rag/retrieval-settings";
 import { apiGet, apiPatch, apiPost, apiUpload } from "@/lib/api";

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { MessageCircle, Send } from "lucide-react";
+import { MessageCircle, Send } from "@/components/ui/sketch-icons";
 import { Avatar } from "@/components/account";
 import { API_BASE_URL, apiGet } from "@/lib/api";
 import "../community.css";

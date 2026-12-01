@@ -15,7 +15,7 @@ import {
   RefreshCcw,
   SearchCheck,
   Wrench
-} from "lucide-react";
+} from "@/components/ui/sketch-icons";
 
 import { PageTitle, PrimaryButton } from "@/components/ui/card";
 import { apiGet, apiPost } from "@/lib/api";

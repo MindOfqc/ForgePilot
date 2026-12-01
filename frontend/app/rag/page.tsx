@@ -11,7 +11,7 @@ import {
   Sparkles,
   Trash2,
   Upload,
-} from "lucide-react";
+} from "@/components/ui/sketch-icons";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { useEffect, useMemo, useRef, useState } from "react";

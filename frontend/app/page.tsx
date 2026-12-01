@@ -32,7 +32,7 @@ import {
   X,
   XCircle,
   type LucideIcon
-} from "lucide-react";
+} from "@/components/ui/sketch-icons";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 
 import { apiDelete, apiGet, apiPost, apiPostStream, apiUpload } from "@/lib/api";

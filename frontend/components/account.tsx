@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState } from "react";
-import { Crown, LogOut, ShieldCheck } from "lucide-react";
+import { Crown, LogOut, ShieldCheck } from "@/components/ui/sketch-icons";
 import { apiGet, apiPost } from "@/lib/api";
 import "./account.css";
 
