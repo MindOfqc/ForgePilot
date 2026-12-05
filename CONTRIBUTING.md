@@ -8,8 +8,9 @@ The commit timeline reflects the maintainer's recorded development period. Some 
 
 ## Branches and commits
 
-- `main` contains the current project and verification documentation.
-- Use short branches such as `feat/<topic>`, `fix/<topic>`, `docs/<topic>`, or `chore/<topic>` for new work.
+- `main` contains released, stable versions. Merge release-ready changes from `develop` into `main`.
+- `develop` is the integration branch. Start new work from the latest `develop` and merge completed work back into it.
+- Create one short-lived `feature/<topic>` branch per feature, such as `feature/readme-screenshot`; merge it into `develop` when complete, then remove the finished feature branch.
 - Use Conventional Commit titles such as `feat:`, `fix:`, `docs:`, `test:`, and `chore:`.
 - Keep each commit to one reviewable implementation point. Include the relevant study topic or source area in the commit body when useful.
 
