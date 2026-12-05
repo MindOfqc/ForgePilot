@@ -89,7 +89,7 @@ export default function AdminPage() {
           <p className="admin-panel__footnote">仅统计已展示的最近登录记录，超过 100 条时数据可能不完整。</p>
         </section>
         <section className="admin-panel admin-locations">
-          <div className="admin-panel__heading"><div><h2>登录地点分布</h2><span>LOCATIONS</span></div><MapPin size={24} aria-hidden="true" /></div>
+          <div className="admin-panel__heading"><div><h2>登录地点分布</h2><span>LOCATIONS</span></div><small>按最近 100 条记录统计</small><MapPin size={24} aria-hidden="true" /></div>
           {locations.length ? <div className="admin-location-list">{locations.map(([location, count]) => <div className="admin-location" key={location}><div><span title={location}>{location}</span><strong>{count}</strong></div><span className="admin-location__track"><span style={{ width: `${count / maxLocation * 100}%` }} /></span></div>)}</div> : <div className="admin-empty">暂无登录地点记录</div>}
           <p className="admin-panel__footnote">地点由 IP 估算，可能存在偏差。</p>
         </section>

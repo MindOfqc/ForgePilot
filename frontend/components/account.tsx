@@ -108,7 +108,7 @@ export function AccountGate({ children }: { children: React.ReactNode }) {
       setAccount(next); setChallenge(null); setPassword("");
     } catch (error) {
       const message = error instanceof Error ? error.message : "验证未完成，请重试。";
-      if (message === "账号或密码错误") {
+      if (message === "账号或密码错误" || message === "操作过于频繁，请稍后重试" || message.startsWith("登录失败次数较多")) {
         setChallenge(null);
         setNoticeType("error");
         setNotice(message);

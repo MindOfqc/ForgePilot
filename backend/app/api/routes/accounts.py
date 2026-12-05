@@ -1,8 +1,10 @@
 """Account registration, sessions, login statistics, and the community room."""
 import base64
-import ipaddress
 import hashlib
+import hmac
+import ipaddress
 import io
+import math
 import secrets
 import smtplib
 import unicodedata
@@ -29,6 +31,8 @@ COOKIE = "forgepilot_session"
 connections: set[WebSocket] = set()
 MAX_AVATAR_BYTES = 5 * 1024 * 1024
 MAX_AVATAR_PIXELS = 16_000_000
+LOGIN_FAILURE_WINDOW = timedelta(minutes=10)
+LOGIN_BACKOFF_MAX_SECONDS = 30
 
 
 def now():
@@ -196,6 +200,56 @@ def rate_limit(db: Session, request: Request, action: str, limit: int, minutes: 
         raise HTTPException(429, "操作过于频繁，请稍后重试")
 
 
+def _login_failure_key(email: str) -> str:
+    digest = hmac.new(settings.token_encryption_key.encode(), email.encode(), hashlib.sha256).hexdigest()
+    return f"login-email:{digest}"
+
+
+def _as_utc(value: datetime) -> datetime:
+    return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value.astimezone(timezone.utc)
+
+
+def enforce_login_backoff(db: Session, email: str) -> None:
+    key = _login_failure_key(email)
+    row = db.query(AccountRateLimit).filter_by(key=key).with_for_update().first()
+    if row is None:
+        return
+
+    current = datetime.now(timezone.utc)
+    last_failure = _as_utc(row.window_start)
+    if last_failure < current - LOGIN_FAILURE_WINDOW:
+        db.delete(row)
+        db.commit()
+        return
+
+    backoff = min(2 ** min(max(row.count - 1, 0), 5), LOGIN_BACKOFF_MAX_SECONDS)
+    retry_after = backoff - (current - last_failure).total_seconds()
+    if retry_after > 0:
+        seconds = max(1, math.ceil(retry_after))
+        raise HTTPException(
+            429,
+            f"登录失败次数较多，请在 {seconds} 秒后重试",
+            headers={"Retry-After": str(seconds)},
+        )
+
+
+def record_login_failure(db: Session, email: str) -> None:
+    key = _login_failure_key(email)
+    row = db.query(AccountRateLimit).filter_by(key=key).with_for_update().first()
+    current = datetime.now(timezone.utc)
+    if row is None:
+        row = AccountRateLimit(key=key, count=0, window_start=current)
+        db.add(row)
+    row.count += 1
+    row.window_start = current
+    db.commit()
+
+
+def clear_login_failures(db: Session, email: str) -> None:
+    db.query(AccountRateLimit).filter_by(key=_login_failure_key(email)).delete(synchronize_session=False)
+    db.commit()
+
+
 def email_address(value: str) -> str:
     import re
     value = value.strip().lower()
@@ -301,9 +355,12 @@ async def login(payload: LoginInput, request: Request, response: Response, db: S
     db.commit()
     if not valid:
         raise HTTPException(400, "滑块位置不正确，请重试")
+    enforce_login_backoff(db, email)
     account = db.query(Account).filter_by(email=email).first()
     if not account or not verify_password(payload.password, account.password_hash):
+        record_login_failure(db, email)
         raise HTTPException(401, "账号或密码错误")
+    clear_login_failures(db, email)
     token = new_session_token()
     db.add(AccountSession(account_id=account.id, token_hash=hash_session_token(token), expires_at=now() + timedelta(days=7)))
     ip = request.client.host if request.client else None
