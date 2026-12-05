@@ -22,11 +22,11 @@
 
 ## 界面演示
 
-以下截图于 2026-12-01 基于 ForgePilot 当前界面截取；Issue、PR、CI 与交流消息均为本地演示数据。
+工作台截图于 2026-12-06 基于 ForgePilot 当前界面截取；交流室与个人资料截图于 2026-12-01。Issue、PR、CI 与交流消息均为本地演示数据。
 
 ### AI 研发协作工作台
 
-![ForgePilot AI 研发协作工作台，展示项目会话、AI 助手和 Issue、PR、CI 工作区](docs/assets/forgepilot-workspace-2026-12-01.png)
+![ForgePilot AI 研发协作工作台，展示项目状态统计、AI 协作建议和 PR 工作区](docs/assets/forgepilot-workspace-2026-12-06.jpg)
 
 <p align="center"><sub>左侧管理项目与会话，中间进行 AI 协作，右侧集中浏览 Issue、PR 和 CI 状态。</sub></p>
 
