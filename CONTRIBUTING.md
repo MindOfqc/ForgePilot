@@ -1,5 +1,7 @@
 # Contributing to ForgePilot
 
+ForgePilot is provided under the custom Personal Learning Use License in `LICENSE.md`; it is not an open-source license. Do not submit code, documentation, or assets unless you have prior written permission from the maintainer and have agreed on the terms that apply to your contribution. The guidance below applies only to maintainer-approved contributions.
+
 ForgePilot's implementation follows the topic order of the project study material, with technical details checked against the reference implementation. The study material groups topics; it is not a step-by-step coding tutorial.
 
 The commit timeline reflects the maintainer's recorded development period. Some related changes were committed later in batches. For future work, keep commit messages scoped to reviewable changes and use dates supported by the actual development record.

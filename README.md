@@ -164,3 +164,7 @@ flowchart LR
 - `scripts/start_rag.ps1` 关闭 Milvus 并使用确定性 Embedding，适用于界面与结构化演示；完整向量检索需要按 `.env.example` 启动 PostgreSQL、etcd、MinIO 和 Milvus。
 - 模型分析需要配置 LLM；同步 GitHub 数据需要配置 GitHub 访问凭据。
 - 管理面板展示登录 IP 和估算地点；IP 地理位置仅为估算值。当前仓库和工作区沿用共享演示权限，尚未按账号隔离；交流室消息对所有登录用户可见。不要将含私有仓库、凭据或本机文件的实例直接开放给不受信任的注册用户，详见[账号与交流室指南](docs/guides/accounts-and-community.md)。
+
+## 使用许可
+
+ForgePilot 按[个人学习使用许可](LICENSE.md)提供，仅授权个人私下、非商业学习用途。本项目不是开源软件；商业或生产使用、公开部署、向他人分发代码或修改版本均须事先取得维护者的书面许可。GitHub 服务条款对公开仓库的浏览和站内 fork 权利仍适用；第三方依赖和素材适用各自许可证。
