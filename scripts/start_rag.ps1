@@ -39,6 +39,22 @@ $env:DEMO_MODE = "true"
 $env:NEXT_PUBLIC_API_BASE_URL = "http://127.0.0.1:$BackendPort"
 $env:PYTHONPATH = $backendDirectory
 
+# Keep configured origins and allow the selected local frontend port for both
+# browser API requests and the community WebSocket.
+Push-Location $backendDirectory
+try {
+    $configuredOrigins = & $pythonPath -c "from app.core.config import settings; print(settings.cors_origins)"
+    if ($LASTEXITCODE -ne 0) { throw "无法读取后端跨域配置。" }
+}
+finally {
+    Pop-Location
+}
+$origins = @($configuredOrigins -split "," | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+foreach ($origin in @("http://127.0.0.1:$FrontendPort", "http://localhost:$FrontendPort")) {
+    if ($origin -notin $origins) { $origins += $origin }
+}
+$env:CORS_ORIGINS = $origins -join ","
+
 if (-not $UseConfiguredLLM) {
     $env:LLM_API_KEY = ""
     $env:RAG_LLM_ENABLED = "false"

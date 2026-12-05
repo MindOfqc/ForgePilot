@@ -380,7 +380,7 @@ export default function ReposPage() {
           </div>
           <div className="rounded-md bg-panel p-3">
             <div className="font-medium text-ink">定时同步兜底</div>
-            <p className="mt-1">后端启动后会定时刷新已连接仓库，默认 5 分钟一次。</p>
+            <p className="mt-1">启用定时同步后，会按配置的间隔刷新已连接仓库；默认间隔为 5 分钟。</p>
           </div>
         </div>
       </Card>

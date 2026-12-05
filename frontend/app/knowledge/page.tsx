@@ -45,7 +45,7 @@ export default function KnowledgeBasesPage() {
       {visible.map((item) => <Link key={item.id} href={`/knowledge/${item.id}`} className="knowledge-project">
         <div className="knowledge-project__head"><span className="knowledge-project__icon"><BookOpen size={24} aria-hidden="true" /></span><div><h3 title={item.name}>{item.name}</h3><span>更新于 {formatDate(item.updated_at)}</span></div><ArrowRight size={20} aria-hidden="true" /></div>
         <p>{item.description || "暂无项目描述"}</p>
-        <div className="knowledge-project__meta"><span><FileText size={17} aria-hidden="true" />{formatNumber(item.document_count)} 文档</span><span>{formatNumber(item.chunk_count)} 分段</span><span className={item.runtime.embedding.available ? "is-ready" : "is-fallback"}>{item.runtime.embedding.available ? "模型就绪" : "降级运行"}</span></div>
+        <div className="knowledge-project__meta"><span><FileText size={17} aria-hidden="true" />{formatNumber(item.document_count)} 文档</span><span>{formatNumber(item.chunk_count)} 分段</span><span className={item.runtime.embedding.available ? "is-ready" : "is-fallback"}>{!item.runtime.embedding.available ? "降级运行" : item.runtime.embedding.provider === "deterministic" ? "演示向量" : "Embedding 就绪"}</span></div>
       </Link>)}
     </div>
   </div>;
