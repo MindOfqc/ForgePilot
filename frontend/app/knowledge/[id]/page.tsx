@@ -23,6 +23,7 @@ import {
 
 import { RetrievalSettings } from "@/components/rag/retrieval-settings";
 import { apiGet, apiPatch, apiPost, apiUpload } from "@/lib/api";
+import "../knowledge.css";
 import {
   formatBytes,
   formatDate,
@@ -204,8 +205,8 @@ export default function KnowledgeBaseDetailPage() {
   if (!knowledge || !config) return <div className="m-6 border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error || "未找到仓库"}</div>;
 
   return (
-    <div className="min-h-[calc(100vh-74px)] bg-[#f7f8fa]">
-      <header className="border-b border-line bg-white px-4 py-3">
+    <div className="knowledge-detail min-h-[calc(100vh-150px)]">
+      <header className="knowledge-detail__header px-4 py-3">
         <div className="flex min-w-0 items-center gap-3">
           <Link href="/knowledge" title="返回项目知识" className="grid h-9 w-9 shrink-0 place-items-center rounded-md border border-line text-slate-600 hover:text-ink"><ArrowLeft className="h-4 w-4" /></Link>
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-md bg-teal-50 text-teal-700"><BookOpen className="h-4 w-4" /></span>
@@ -219,13 +220,13 @@ export default function KnowledgeBaseDetailPage() {
         </div>
       </header>
 
-      <div className="grid min-h-[calc(100vh-135px)] md:grid-cols-[190px_minmax(0,1fr)]">
-        <aside className="border-b border-line bg-white p-3 md:border-b-0 md:border-r">
-          <nav className="flex gap-1 overflow-x-auto md:block md:space-y-1">
+      <div className="knowledge-detail__layout grid min-h-[calc(100vh-135px)] md:grid-cols-[190px_minmax(0,1fr)]">
+        <aside className="knowledge-detail__sidebar p-3">
+          <nav className="knowledge-detail__nav flex gap-1 overflow-x-auto md:block md:space-y-1" aria-label="项目知识导航">
             {tabs.map((item) => {
               const Icon = item.icon;
               return (
-                <button key={item.value} type="button" onClick={() => changeTab(item.value)} className={`flex h-10 shrink-0 items-center gap-2 rounded-md px-3 text-sm transition md:w-full ${tab === item.value ? "bg-teal-50 font-medium text-teal-800" : "text-slate-600 hover:bg-slate-50"}`}>
+                <button key={item.value} type="button" aria-pressed={tab === item.value} onClick={() => changeTab(item.value)} className={`flex h-10 shrink-0 items-center gap-2 rounded-md px-3 text-sm transition md:w-full ${tab === item.value ? "bg-teal-50 font-medium text-teal-800" : "text-slate-600 hover:bg-slate-50"}`}>
                   <Icon className="h-4 w-4" /> {item.label}
                 </button>
               );
@@ -250,7 +251,7 @@ export default function KnowledgeBaseDetailPage() {
           </div>
         </aside>
 
-        <main className="min-w-0 p-4 sm:p-6">
+        <section className="knowledge-detail__content min-w-0 p-4 sm:p-6">
           {error ? <div className="mb-4 flex items-center justify-between bg-red-50 px-4 py-3 text-sm text-red-700"><span>{error}</span><button onClick={() => setError("")} title="关闭"><X className="h-4 w-4" /></button></div> : null}
 
           {tab === "documents" ? (
@@ -360,12 +361,12 @@ export default function KnowledgeBaseDetailPage() {
               </div>
             </div>
           ) : null}
-        </main>
+        </section>
       </div>
 
       {selectedDocument ? (
         <div className="fixed inset-0 z-50 flex justify-end bg-black/30" onMouseDown={() => setSelectedDocument(null)}>
-          <div className="h-full w-full max-w-2xl overflow-y-auto border-l border-line bg-[#f7f8fa] shadow-2xl" onMouseDown={(event) => event.stopPropagation()}>
+          <div className="knowledge-detail__drawer h-full w-full max-w-2xl overflow-y-auto border-l border-line bg-[#f7f8fa] shadow-2xl" onMouseDown={(event) => event.stopPropagation()}>
             <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-line bg-white px-5 py-4"><FileText className="h-5 w-5 text-teal-700" /><div className="min-w-0 flex-1"><h2 className="truncate text-sm font-semibold text-ink">{selectedDocument.name}</h2><p className="text-xs text-slate-400">{selectedDocument.chunk_count} 个分段 · {formatBytes(selectedDocument.file_size)}</p></div><button title="关闭" onClick={() => setSelectedDocument(null)} className="grid h-8 w-8 place-items-center text-slate-500"><X className="h-4 w-4" /></button></header>
             <div className="space-y-3 p-4 sm:p-5">
               {chunks.map((chunk) => <article key={chunk.id} className="border border-line bg-white p-4 shadow-sm"><div className="mb-3 flex items-center justify-between"><span className="text-xs font-semibold text-teal-700">分段 #{chunk.position}</span><span className="text-xs text-slate-400">{chunk.character_count} 字符</span></div><p className="whitespace-pre-wrap text-sm leading-6 text-slate-700">{chunk.content}</p></article>)}

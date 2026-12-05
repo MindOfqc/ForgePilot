@@ -4,7 +4,11 @@ import { AppShell } from "@/components/layout/app-shell";
 
 export const metadata: Metadata = {
   title: "ForgePilot AI",
-  description: "PR / Issue intelligent collaboration agent for engineering teams"
+  description: "PR / Issue intelligent collaboration agent for engineering teams",
+  icons: {
+    icon: [{ url: "/forgepilot-icon.svg", type: "image/svg+xml", sizes: "any" }],
+    shortcut: "/forgepilot-icon.svg"
+  }
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Folder, Trash2 } from "@/components/ui/sketch-icons";
+import { Database, Folder, FolderGit2, GitBranch, RefreshCw, Trash2 } from "@/components/ui/sketch-icons";
 
 import { Card, PageTitle, PrimaryButton } from "@/components/ui/card";
 import { apiDelete, apiGet, apiPost } from "@/lib/api";
 import { API_BASE_URL } from "@/lib/api";
 import type { Repository } from "@/lib/types";
+import "./repos.css";
 
 type RepoConnectResult = {
   repo_id: string;
@@ -40,6 +41,18 @@ const providers = [
   { value: "gitee", label: "Gitee", hint: "界面已预留，真实同步需要单独适配 Gitee API。" }
 ];
 
+function summarizeResult(value: string) {
+  try {
+    const data = JSON.parse(value) as { error?: string; message?: string; connected?: RepoConnectResult; refreshed?: RepoSyncResult };
+    if (data.error) return { text: data.error, isError: true };
+    if (data.connected) return { text: data.connected.message || "仓库已连接，后台同步已安排。", isError: false };
+    if (data.refreshed) return { text: "仓库同步完成。", isError: false };
+    return { text: data.message || "操作已完成。", isError: false };
+  } catch {
+    return { text: value, isError: false };
+  }
+}
+
 export default function ReposPage() {
   const [repos, setRepos] = useState<Repository[]>([]);
   const [selectedRepoId, setSelectedRepoId] = useState<string>("");
@@ -56,11 +69,15 @@ export default function ReposPage() {
 
   const selectedProvider = providers.find((item) => item.value === provider) ?? providers[0];
   const supportsRealConnect = provider === "github" || provider === "github_compatible";
+  const resultInfo = result ? summarizeResult(result) : null;
 
   async function refreshRepos(nextSelectedId?: string) {
     const items = await apiGet<Repository[]>("/api/repos");
     setRepos(items);
-    setSelectedRepoId(nextSelectedId || selectedRepoId || items[0]?.id || "");
+    setSelectedRepoId((current) => {
+      const preferred = nextSelectedId || current;
+      return items.some((item) => item.id === preferred) ? preferred : items[0]?.id || "";
+    });
   }
 
   useEffect(() => {
@@ -122,10 +139,17 @@ export default function ReposPage() {
   }
 
   async function selectRepo(repoId: string) {
-    setSelectedRepoId(repoId);
-    const data = await apiPost(`/api/repos/${repoId}/select`, {});
-    setResult(JSON.stringify(data, null, 2));
-    await refreshRepos(repoId);
+    setLoading(true);
+    try {
+      const data = await apiPost(`/api/repos/${repoId}/select`, {});
+      setSelectedRepoId(repoId);
+      setResult(JSON.stringify(data, null, 2));
+      await refreshRepos(repoId);
+    } catch (error) {
+      setResult(JSON.stringify({ error: error instanceof Error ? error.message : String(error) }, null, 2));
+    } finally {
+      setLoading(false);
+    }
   }
 
   async function deleteRepo(item: Repository) {
@@ -145,23 +169,26 @@ export default function ReposPage() {
 
   return (
     <>
-      <PageTitle title="仓库接入" description="连接真实 Git 仓库后会立即触发后台同步；生产环境可配置 Webhook 实时触发，并通过定时同步兜底。" />
+      <PageTitle title="仓库接入" eyebrow="REPOSITORIES" icon={FolderGit2} description="连接 Git 仓库并同步研发数据，在一个地方管理项目来源。" />
 
-      <div className="grid gap-4 xl:grid-cols-[1.15fr_0.85fr]">
-        <Card>
+      <div className="repo-grid grid gap-4 xl:grid-cols-[1.15fr_0.85fr]">
+        <Card className="repo-connect">
+          <div className="repo-section-heading"><span><GitBranch size={22} aria-hidden="true" /></span><div><h2>连接新仓库</h2><p>选择远程平台或本地仓库</p></div></div>
           <div className="grid gap-4">
-            <div className="grid grid-cols-2 overflow-hidden rounded-md border border-line bg-slate-50 p-1">
+            <div className="repo-source-tabs" role="group" aria-label="仓库来源">
               <button
                 type="button"
                 onClick={() => setSource("remote")}
-                className={`h-9 rounded px-3 text-sm font-medium transition ${source === "remote" ? "bg-white text-ink shadow-sm" : "text-slate-600 hover:text-ink"}`}
+                aria-pressed={source === "remote"}
+                className={source === "remote" ? "is-active" : ""}
               >
                 GitHub 地址
               </button>
               <button
                 type="button"
                 onClick={() => setSource("local")}
-                className={`h-9 rounded px-3 text-sm font-medium transition ${source === "local" ? "bg-white text-ink shadow-sm" : "text-slate-600 hover:text-ink"}`}
+                aria-pressed={source === "local"}
+                className={source === "local" ? "is-active" : ""}
               >
                 本地仓库
               </button>
@@ -231,7 +258,7 @@ export default function ReposPage() {
             </div>
           </div>
 
-          <div className="mt-4 rounded-md border border-teal-100 bg-teal-50/70 p-3 text-sm leading-6 text-slate-700">
+          <div className="repo-provider-hint mt-4 rounded-md border border-teal-100 bg-teal-50/70 p-3 text-sm leading-6 text-slate-700">
             <div className="font-medium text-teal-900">{selectedProvider.label}</div>
             <div>{selectedProvider.hint}</div>
           </div>
@@ -284,24 +311,24 @@ export default function ReposPage() {
             <p className="mt-3 text-sm text-amber-700">当前平台已在界面预留，但真实 API 同步尚未实现。请选择 GitHub 或 GitHub-compatible API。</p>
           )}
 
-          {result && <pre className="mt-4 overflow-auto rounded-md border border-slate-800 bg-slate-950 p-4 text-xs text-slate-100">{result}</pre>}
+          {resultInfo && <div className={`repo-result mt-4 ${resultInfo.isError ? "is-error" : ""}`} role={resultInfo.isError ? "alert" : "status"}><p>{resultInfo.text}</p><details><summary>查看详情</summary><pre className="mt-2 overflow-auto rounded-md border border-slate-800 bg-slate-950 p-4 text-xs text-slate-100">{result}</pre></details></div>}
         </Card>
 
-        <Card>
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="font-semibold text-ink">已连接仓库</h2>
-            <span className="rounded-full bg-panel px-2.5 py-1 text-xs text-slate-500">{repos.length} 个</span>
+        <Card className="repo-connected">
+          <div className="repo-section-heading">
+            <span><Database size={22} aria-hidden="true" /></span><div><h2>已连接仓库</h2><p>查看并管理项目同步状态</p></div>
+            <strong className="repo-count">{repos.length} 个</strong>
           </div>
           <div className="mt-4 space-y-3">
             {repos.length === 0 && <p className="text-sm text-slate-600">还没有仓库。请连接一个真实 Git 仓库。</p>}
             {repos.map((item) => (
               <div
                 key={item.id}
-                className={`rounded-lg border p-4 transition ${selectedRepoId === item.id ? "border-teal-300 bg-teal-50/70" : "border-line bg-white"}`}
+                className={`repo-item ${selectedRepoId === item.id ? "is-selected" : ""}`}
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <div className="font-medium text-ink">{item.full_name}</div>
+                    <div className="font-semibold text-ink">{item.full_name}</div>
                     <div className="mt-1 text-xs text-slate-500">
                       {item.provider || "github"} · {item.default_branch || "main"}
                     </div>
@@ -313,6 +340,7 @@ export default function ReposPage() {
                 <div className="mt-4 flex flex-wrap gap-2">
                   <button
                     onClick={() => selectRepo(item.id)}
+                    disabled={loading}
                     className="rounded-md border border-line bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:border-teal-200 hover:bg-teal-50"
                   >
                     设为当前查看
@@ -320,9 +348,9 @@ export default function ReposPage() {
                   <button
                     onClick={() => refreshRepo(item.id)}
                     disabled={loading}
-                    className="rounded-md bg-accent px-3 py-1.5 text-xs font-medium text-white transition hover:bg-teal-700 disabled:opacity-60"
+                    className="inline-flex items-center gap-1 rounded-md bg-accent px-3 py-1.5 text-xs font-medium text-white transition hover:bg-teal-700 disabled:opacity-60"
                   >
-                    立即刷新
+                    <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />立即刷新
                   </button>
                   <button
                     onClick={() => deleteRepo(item)}
@@ -339,8 +367,8 @@ export default function ReposPage() {
         </Card>
       </div>
 
-      <Card className="mt-4">
-        <h2 className="font-semibold text-ink">生产同步策略</h2>
+      <Card className="repo-strategy mt-4">
+        <h2 className="font-semibold text-ink">同步方式</h2>
         <div className="mt-3 grid gap-3 text-sm leading-6 text-slate-600 md:grid-cols-3">
           <div className="rounded-md bg-panel p-3">
             <div className="font-medium text-ink">连接后自动同步</div>

@@ -71,9 +71,9 @@ export default function WorkflowRunsPage() {
 
   return (
     <>
-      <PageTitle title="工作流运行记录" description="按一次工程目标查看 Planner 任务图、各 Agent 执行结果、Observer 发现和最终综合结论。" />
+      <PageTitle title="工作流运行记录" eyebrow="WORKFLOW RUNS" icon={Workflow} description="按一次工程目标查看 Planner 任务图、各 Agent 执行结果、Observer 发现和最终综合结论。" />
 
-      <section className="grid gap-3 border-y border-line bg-white px-4 py-4 md:grid-cols-[minmax(280px,1fr)_repeat(3,minmax(150px,220px))]">
+      <section className="app-panel grid gap-3 px-4 py-4 md:grid-cols-[minmax(280px,1fr)_repeat(3,minmax(150px,220px))]">
         <label className="text-sm font-medium text-slate-700">
           仓库
           <select className="mt-2 w-full rounded-md border border-line bg-white px-3 py-2 outline-none focus:border-teal-500" value={repoId} onChange={(event) => setRepoId(event.target.value)}>
@@ -86,7 +86,7 @@ export default function WorkflowRunsPage() {
       </section>
 
       <div className="mt-4 grid min-h-[560px] gap-4 lg:grid-cols-[320px_minmax(0,1fr)]">
-        <aside className="border-r border-line bg-white pr-4">
+        <aside className="app-panel p-4">
           <div className="mb-3 text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">运行列表</div>
           <div className="space-y-2">
             {runs.map((run) => (
@@ -102,7 +102,7 @@ export default function WorkflowRunsPage() {
           </div>
         </aside>
 
-        <main className="min-w-0">
+        <section className="app-panel min-w-0 p-5">
           {selected ? (
             <div className="space-y-5">
               <section className="border-b border-line pb-4">
@@ -156,7 +156,7 @@ export default function WorkflowRunsPage() {
               </div>
             </div>
           ) : <div className="text-sm text-slate-500">{loading ? "正在读取工作流记录..." : "请选择一条运行记录。"}</div>}
-        </main>
+        </section>
       </div>
     </>
   );

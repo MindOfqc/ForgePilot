@@ -1,0 +1,22 @@
+.repo-grid { align-items:stretch; }
+.repo-section-heading { display:flex; align-items:center; gap:.7rem; margin-bottom:1rem; }
+.repo-section-heading > span { display:grid; flex:none; place-items:center; width:2.6rem; height:2.6rem; border:1.5px solid var(--ink); border-radius:.75rem .65rem .8rem .7rem; background:var(--yellow-tint); }
+.repo-connected .repo-section-heading > span { background:var(--bamboo-tint); }
+.repo-section-heading h2 { font-size:1rem; font-weight:850; }
+.repo-section-heading p { margin-top:.15rem; color:var(--muted-ink); font-size:.72rem; }
+.repo-count { margin-left:auto; padding:.3rem .55rem; border:1px solid #c9b99d; border-radius:.6rem; background:#fff8e9; font-size:.7rem; white-space:nowrap; }
+.repo-source-tabs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.35rem; padding:.3rem; border:1.5px solid var(--ink); border-radius:.75rem; background:#f3ead8; }
+.repo-source-tabs button { min-height:2.35rem; border:1.5px solid transparent; border-radius:.55rem; color:var(--muted-ink); font-size:.8rem; font-weight:750; }
+.repo-source-tabs button.is-active { border-color:var(--ink); background:var(--yellow); box-shadow:2px 2px 0 var(--ink); color:var(--ink); }
+.repo-provider-hint { border-color:#a9c5a8; border-radius:.7rem; background:#eef6e8; }
+.repo-item { min-width:0; padding:1rem; border:1.5px solid #c0b29a; border-radius:.85rem; background:#fffefa; }
+.repo-item.is-selected { border-color:var(--ink); background:#eef6e8; box-shadow:2px 2px 0 var(--ink); }
+.repo-item > div:first-child > div { min-width:0; overflow-wrap:anywhere; }
+.repo-item button { min-height:2.1rem; border-radius:.55rem; }
+.repo-result { padding:.7rem .85rem; border:1px dashed #b8a98e; border-radius:.7rem; background:#fff9ec; }
+.repo-result > p { color:var(--bamboo); font-size:.8rem; font-weight:750; }
+.repo-result.is-error { border-color:#c98570; background:#fff0e8; }
+.repo-result.is-error > p { color:#8c3e2c; }
+.repo-result summary { margin-top:.3rem; cursor:pointer; font-size:.75rem; font-weight:700; }
+.repo-strategy > h2 { font-weight:850; }
+.repo-strategy .bg-panel { border:1px solid #d7cbb6; border-radius:.7rem; background:#fff8e9; }

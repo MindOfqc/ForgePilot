@@ -19,6 +19,7 @@ import Link from "next/link";
 
 import { apiDelete, apiGet, apiPost, apiUpload } from "@/lib/api";
 import type { Repository } from "@/lib/types";
+import "./rag.css";
 
 type KnowledgeItem = {
   id: string;
@@ -259,18 +260,19 @@ export default function RAGPage() {
   }
 
   return (
-    <div className="-m-3 flex min-h-[calc(100vh-53px)] flex-col bg-[#f4f6f7] lg:h-[calc(100vh-53px)] lg:overflow-hidden">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-white px-4 py-3">
+    <div className="rag-studio">
+      <header className="rag-studio__header">
         <div className="flex items-center gap-3">
-          <span className="flex h-9 w-9 items-center justify-center rounded-md bg-[#143642] text-white">
-            <BookOpen className="h-4 w-4" />
+          <span className="rag-title-icon">
+            <BookOpen className="h-6 w-6" aria-hidden="true" />
           </span>
           <div>
-            <h1 className="text-base font-semibold text-ink">RAG 工作室</h1>
-            <p className="text-xs text-slate-500">{currentRepo?.full_name ?? "未选择项目"}</p>
+            <span className="rag-eyebrow">KNOWLEDGE WORKSPACE</span>
+            <h1 className="rag-title">RAG 工作室</h1>
+            <p className="rag-subtitle">{currentRepo?.full_name ?? "未选择项目"}</p>
           </div>
         </div>
-        <div className="flex min-w-0 items-center gap-2">
+        <div className="rag-header-actions">
           <select
             value={repoId}
             onChange={(event) => {
@@ -286,51 +288,51 @@ export default function RAGPage() {
               <option key={repo.id} value={repo.id}>{repo.full_name}</option>
             ))}
           </select>
-          {repoId ? <Link href={`/knowledge/${repoId}`} className="hidden h-9 items-center rounded-md border border-line bg-white px-3 text-sm text-slate-600 hover:bg-slate-50 sm:inline-flex">管理项目知识</Link> : null}
-          <button type="button" onClick={() => repoId && loadKnowledge(repoId)} className="flex h-9 w-9 items-center justify-center rounded-md border border-line bg-white text-slate-600 hover:bg-slate-50" title="刷新" aria-label="刷新">
+          {repoId ? <Link href={`/knowledge/${repoId}`} className="rag-header-link">管理项目知识</Link> : null}
+          <button type="button" onClick={() => repoId && loadKnowledge(repoId).catch((reason) => setError(errorMessage(reason)))} className="rag-icon-button" title="刷新" aria-label="刷新">
             <RefreshCw className="h-4 w-4" />
           </button>
         </div>
       </header>
 
-      <div className="grid border-b border-line bg-white sm:grid-cols-2 lg:grid-cols-5">
-        <StatusItem label="资料" value={`${status?.source_count ?? 0} 份`} />
-        <StatusItem label="切片" value={`${status?.document_count ?? 0} 条`} />
+      <div className="rag-status-grid">
+        <StatusItem label="资料" value={status ? `${status.source_count} 份` : "—"} />
+        <StatusItem label="切片" value={status ? `${status.document_count} 条` : "—"} />
         <StatusItem label="Embedding" value={status ? `${status.embedding.provider} · ${status.embedding.dimensions}d` : "-"} />
         <StatusItem
           label="向量索引"
           value={status?.vector_store
-            ? `${status.vector_store.backend ?? "vector"} · ${status.vector_store.available === false ? "degraded" : status.vector_store.status ?? "ready"}`
+            ? `${status.vector_store.backend ?? "vector"} · ${status.vector_store.available === false ? "已降级" : status.vector_store.status ?? "ready"}`
             : "-"}
         />
         <StatusItem label="生成" value={status?.generation.llm_configured ? status.generation.model ?? "LLM" : "本地证据模式"} />
       </div>
 
       {(error || notice) && (
-        <div className={`border-b px-4 py-2 text-sm ${error ? "border-red-200 bg-red-50 text-red-700" : "border-emerald-200 bg-emerald-50 text-emerald-800"}`}>
+        <div className={`rag-notice ${error ? "is-error" : ""}`} role={error ? "alert" : "status"}>
           {error ?? notice}
         </div>
       )}
 
-      <div className="grid min-h-0 flex-1 lg:grid-cols-[300px_minmax(420px,1fr)_340px] lg:overflow-hidden">
-        <aside className="flex min-h-[360px] flex-col border-r border-line bg-[#f8faf9]">
-          <div className="flex items-center justify-between border-b border-line px-4 py-3">
+      <div className="rag-studio__body">
+        <aside className="rag-panel rag-library">
+          <div className="rag-panel__heading">
             <div className="flex items-center gap-2 text-sm font-semibold text-ink"><Database className="h-4 w-4 text-teal-700" />知识库</div>
             <button type="button" onClick={reindex} disabled={!repoId || busy === "reindex"} title="重建向量索引" aria-label="重建向量索引" className="flex h-8 w-8 items-center justify-center rounded-md text-slate-500 hover:bg-white disabled:opacity-50">
               <RefreshCw className={`h-4 w-4 ${busy === "reindex" ? "animate-spin" : ""}`} />
             </button>
           </div>
-          <div className="border-b border-line p-3">
+          <div className="rag-panel__upload">
             <input ref={fileInput} type="file" accept={(status?.supported_files ?? []).join(",")} className="hidden" onChange={(event) => uploadFile(event.target.files?.[0])} />
-            <button type="button" disabled={!repoId || busy === "upload"} onClick={() => fileInput.current?.click()} className="flex h-11 w-full items-center justify-center gap-2 rounded-md border border-dashed border-teal-400 bg-white text-sm font-medium text-teal-800 hover:bg-teal-50 disabled:opacity-50">
+            <button type="button" disabled={!repoId || busy === "upload"} onClick={() => fileInput.current?.click()} className="rag-upload">
               {busy === "upload" ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
               {busy === "upload" ? "解析与入库中" : "上传资料"}
             </button>
           </div>
-          <div className="min-h-0 flex-1 space-y-2 overflow-y-auto p-3">
+          <div className="rag-panel__scroll space-y-2">
             {knowledge.length === 0 && <EmptyPanel icon={FileText} label="知识库为空" />}
             {knowledge.map((item) => (
-              <div key={`${item.source_type}:${item.id}`} className="group rounded-md border border-line bg-white p-3">
+              <div key={`${item.source_type}:${item.id}`} className="rag-document group">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <div className="truncate text-sm font-medium text-ink" title={item.title}>{item.title}</div>
@@ -346,16 +348,16 @@ export default function RAGPage() {
           </div>
         </aside>
 
-        <main className="flex min-h-[520px] min-w-0 flex-col bg-white">
-          <div className="flex items-center justify-between border-b border-line px-4 py-3">
+        <section className="rag-panel rag-chat" aria-label="知识问答">
+          <div className="rag-panel__heading">
             <div className="flex items-center gap-2 text-sm font-semibold text-ink"><Sparkles className="h-4 w-4 text-[#9a5b13]" />问答</div>
             {turns.length > 0 && <button type="button" onClick={() => { setTurns([]); setSources([]); }} className="text-xs text-slate-500 hover:text-ink">清空会话</button>}
           </div>
-          <div ref={qaScrollRef} className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-5">
+          <div ref={qaScrollRef} className="rag-chat__messages space-y-4">
             {turns.length === 0 && <EmptyPanel icon={BookOpen} label={status?.document_count ? "输入问题开始检索" : "上传资料后开始提问"} />}
             {turns.map((turn) => (
               <div key={turn.id} className={turn.role === "user" ? "ml-auto max-w-[82%]" : "max-w-[92%]"}>
-                <div className={`rounded-md px-4 py-3 text-sm leading-7 ${turn.role === "user" ? "bg-[#143642] text-white" : "border border-line bg-[#f7f9f8] text-ink"}`}>
+                <div className={`rag-message ${turn.role === "user" ? "is-user" : "is-assistant"}`}>
                   {turn.role === "assistant" ? <div className="markdown-body"><ReactMarkdown remarkPlugins={[remarkGfm]}>{turn.content}</ReactMarkdown></div> : turn.content}
                 </div>
                 {turn.role === "assistant" && (
@@ -369,7 +371,7 @@ export default function RAGPage() {
             ))}
             {busy === "ask" && <div className="flex items-center gap-2 text-sm text-slate-500"><LoaderCircle className="h-4 w-4 animate-spin" />正在检索并生成回答</div>}
           </div>
-          <div className="border-t border-line bg-[#f8faf9] p-3">
+          <div className="rag-composer">
             <textarea
               value={question}
               onChange={(event) => setQuestion(event.target.value)}
@@ -380,6 +382,7 @@ export default function RAGPage() {
                 }
               }}
               placeholder="向当前知识库提问"
+              aria-label="向当前知识库提问"
               rows={3}
               className="w-full resize-none rounded-md border border-line bg-white px-3 py-2 text-sm leading-6 text-ink outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100"
             />
@@ -394,21 +397,21 @@ export default function RAGPage() {
                 </select>
               </label>
               <div className="flex-1" />
-              <button type="button" title="只检索证据" onClick={searchOnly} disabled={!repoId || !question.trim() || Boolean(busy)} className="flex h-9 w-9 items-center justify-center rounded-md border border-line bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-40"><Search className="h-4 w-4" /></button>
-              <button type="button" onClick={ask} disabled={!repoId || !question.trim() || Boolean(busy)} className="inline-flex h-9 items-center gap-2 rounded-md bg-teal-700 px-4 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-40"><Send className="h-4 w-4" />提问</button>
+              <button type="button" title="只检索证据" aria-label="只检索证据" onClick={searchOnly} disabled={!repoId || !question.trim() || Boolean(busy)} className="rag-icon-button"><Search className="h-4 w-4" /></button>
+              <button type="button" onClick={ask} disabled={!repoId || !question.trim() || Boolean(busy)} className="rag-send"><Send className="h-4 w-4" />提问</button>
             </div>
           </div>
-        </main>
+        </section>
 
-        <aside className="flex min-h-[360px] flex-col border-l border-line bg-[#f8faf9]">
-          <div className="flex items-center justify-between border-b border-line px-4 py-3">
+        <aside className="rag-panel rag-evidence">
+          <div className="rag-panel__heading">
             <div className="flex items-center gap-2 text-sm font-semibold text-ink"><Search className="h-4 w-4 text-teal-700" />检索证据</div>
             <span className="text-xs text-slate-500">{sources.length} 条</span>
           </div>
-          <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
+          <div className="rag-panel__scroll space-y-3">
             {sources.length === 0 && <EmptyPanel icon={Search} label="暂无检索结果" />}
             {sources.map((source) => (
-              <article key={`${source.document_id}:${source.citation}`} className="rounded-md border border-line bg-white p-3">
+              <article key={`${source.document_id}:${source.citation}`} className="rag-document">
                 <div className="flex items-start gap-2">
                   <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-[#143642] text-xs font-semibold text-white">{source.citation}</span>
                   <div className="min-w-0 flex-1">
@@ -430,7 +433,7 @@ export default function RAGPage() {
 
 function StatusItem({ label, value }: { label: string; value: string }) {
   return (
-    <div className="min-w-0 border-r border-line px-4 py-2.5 last:border-r-0">
+    <div className="rag-status-item">
       <div className="text-[11px] font-medium uppercase text-slate-500">{label}</div>
       <div className="mt-0.5 truncate text-sm font-semibold text-ink" title={value}>{value}</div>
     </div>
@@ -439,7 +442,7 @@ function StatusItem({ label, value }: { label: string; value: string }) {
 
 function EmptyPanel({ icon: Icon, label }: { icon: typeof Search; label: string }) {
   return (
-    <div className="flex min-h-36 flex-col items-center justify-center gap-2 rounded-md border border-dashed border-line bg-white/60 p-4 text-center text-sm text-slate-500">
+    <div className="rag-empty">
       <Icon className="h-5 w-5 text-slate-400" />
       <span>{label}</span>
     </div>

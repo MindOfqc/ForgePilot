@@ -5,10 +5,10 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        ink: "#252a27",
-        panel: "#f2f0e8",
-        line: "#d8d4c8",
-        accent: "#263d35",
+        ink: "rgb(var(--ink-rgb) / <alpha-value>)",
+        panel: "rgb(var(--panel-rgb) / <alpha-value>)",
+        line: "rgb(var(--line-rgb) / <alpha-value>)",
+        accent: "rgb(var(--accent-rgb) / <alpha-value>)",
         warn: "#b45309"
       }
     }

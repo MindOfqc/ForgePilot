@@ -22,6 +22,7 @@ const colors: Record<string, Palette> = {
   Search: "sky", SearchCheck: "leaf", FileSearch: "sky", Trash2: "peach",
   Plus: "leaf", Upload: "sky", Sparkles: "sun", Clock3: "sun", LoaderCircle: "sky",
   ThumbsUp: "leaf", ThumbsDown: "peach", Wrench: "lilac", TestTube2: "lilac",
+  Users: "peach", UserRound: "sky", LogIn: "leaf", MapPin: "sun",
 };
 
 // Larger navigation marks use individually drawn, imperfect shapes.
@@ -90,6 +91,8 @@ export const Layers3 = sketch("Layers3", Icons.Layers3);
 export const LayoutGrid = sketch("LayoutGrid", Icons.LayoutGrid);
 export const ListTodo = sketch("ListTodo", Icons.ListTodo);
 export const LoaderCircle = sketch("LoaderCircle", Icons.LoaderCircle);
+export const LogIn = sketch("LogIn", Icons.LogIn);
+export const MapPin = sketch("MapPin", Icons.MapPin);
 export const LogOut = sketch("LogOut", Icons.LogOut);
 export const MessageCircle = sketch("MessageCircle", Icons.MessageCircle);
 export const MessageSquare = sketch("MessageSquare", Icons.MessageSquare);
@@ -116,6 +119,8 @@ export const ThumbsDown = sketch("ThumbsDown", Icons.ThumbsDown);
 export const ThumbsUp = sketch("ThumbsUp", Icons.ThumbsUp);
 export const Trash2 = sketch("Trash2", Icons.Trash2);
 export const Upload = sketch("Upload", Icons.Upload);
+export const UserRound = sketch("UserRound", Icons.UserRound);
+export const Users = sketch("Users", Icons.Users);
 export const Workflow = sketch("Workflow", Icons.Workflow);
 export const Wrench = sketch("Wrench", Icons.Wrench);
 export const X = sketch("X", Icons.X);

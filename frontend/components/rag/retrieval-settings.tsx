@@ -87,8 +87,9 @@ export function RetrievalSettings({ value, catalog, onChange, showChunking = tru
               <button
                 key={method.value}
                 type="button"
+                aria-pressed={selected}
                 onClick={() => update("retrieval_method", method.value)}
-                className={`relative min-h-28 rounded-md border p-3 text-left transition ${selected ? "border-teal-600 bg-teal-50/60" : "border-line bg-white hover:border-slate-400"}`}
+                className={`retrieval-method relative min-h-28 rounded-md border p-3 text-left transition ${selected ? "is-selected" : ""}`}
               >
                 {selected ? <Check className="absolute right-2 top-2 h-4 w-4 text-teal-700" /> : null}
                 <Icon className={`h-5 w-5 ${selected ? "text-teal-700" : "text-slate-500"}`} />

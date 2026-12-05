@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { apiGet, apiPost } from "@/lib/api";
 import type { Repository } from "@/lib/types";
 import { Card, PageTitle, PrimaryButton } from "@/components/ui/card";
+import { Network } from "@/components/ui/sketch-icons";
 
 type PullRequest = {
   id: string;
@@ -86,7 +87,7 @@ export default function CodeGraphPage() {
 
   return (
     <>
-      <PageTitle title="代码图谱" description="检索代码 symbol、调用/导入关系，并为 PR 准备独立分支快照。" />
+      <PageTitle title="代码图谱" eyebrow="CODE GRAPH" icon={Network} description="检索代码 symbol、调用/导入关系，并为 PR 准备独立分支快照。" />
       <div className="grid gap-4 lg:grid-cols-[380px_1fr]">
         <Card>
           <label className="text-sm font-medium text-slate-700">

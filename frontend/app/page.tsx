@@ -6,6 +6,9 @@ import remarkGfm from "remark-gfm";
 import "./workspace.css";
 import {
   AlertTriangle,
+  ArrowDown,
+  ArrowLeft,
+  ArrowUpRight,
   BookOpen,
   Cable,
   CheckCircle2,
@@ -26,6 +29,7 @@ import {
   Search,
   Send,
   ShieldCheck,
+  Sparkles,
   Square,
   Trash2,
   Upload,
@@ -38,6 +42,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEve
 import { apiDelete, apiGet, apiPost, apiPostStream, apiUpload } from "@/lib/api";
 import type { Repository } from "@/lib/types";
 import { FeedbackControls, type ChatFeedbackRecord } from "@/components/feedback-controls";
+import { ForgeMark } from "@/components/layout/forge-mark";
 
 type Issue = {
   id: string;
@@ -576,6 +581,7 @@ type PromptSuggestionState = {
 };
 const workspaceTabs = ["Issue", "PR", "CI", "团队", "记忆&知识库", "技能&MCP", "图谱"] as const;
 type WorkspaceTab = (typeof workspaceTabs)[number];
+const workspaceTabIcons: Partial<Record<WorkspaceTab, LucideIcon>> = { Issue: ListTodo, PR: GitPullRequest, CI: Gauge };
 
 const DRAFT_CONVERSATION_PREFIX = "draft:";
 
@@ -897,7 +903,7 @@ export default function DashboardPage() {
   const [message, setMessage] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [workspaceTab, setWorkspaceTab] = useState<WorkspaceTab>("Issue");
-  const [workspaceWidth, setWorkspaceWidth] = useState(420);
+  const [workspaceWidth, setWorkspaceWidth] = useState(368);
   const [workspaceQuery, setWorkspaceQuery] = useState("");
   const [workspaceStatus, setWorkspaceStatus] = useState("all");
   const [workspaceOwner, setWorkspaceOwner] = useState("all");
@@ -1697,7 +1703,7 @@ export default function DashboardPage() {
 
     function onMove(moveEvent: globalThis.MouseEvent) {
       const delta = startX - moveEvent.clientX;
-      setWorkspaceWidth(Math.min(maxWidth, Math.max(360, startWidth + delta)));
+      setWorkspaceWidth(Math.min(maxWidth, Math.max(320, startWidth + delta)));
     }
 
     function onUp() {
@@ -2419,6 +2425,9 @@ export default function DashboardPage() {
   const selectedPr = selectedWorkspaceItem?.type === "pr" ? prs.find((item) => item.id === selectedWorkspaceItem.id) : undefined;
   const selectedRun = selectedWorkspaceItem?.type === "ci" ? runs.find((item) => item.id === selectedWorkspaceItem.id) : undefined;
   const hasWorkspaceDetail = Boolean(selectedIssue || selectedPr || selectedRun);
+  const isRecordTab = workspaceTab === "Issue" || workspaceTab === "PR" || workspaceTab === "CI";
+  const recordCount = workspaceTab === "Issue" ? filteredIssues.length : workspaceTab === "PR" ? filteredPrs.length : filteredRuns.length;
+  const showRecords = !hasWorkspaceDetail && isRecordTab && Boolean(selectedRepo) && recordCount > 0;
   const analysisModalIssue = analysisModalIssueId ? issues.find((item) => item.id === analysisModalIssueId) : undefined;
   const analysisModalPr = analysisModalPrId ? prs.find((item) => item.id === analysisModalPrId) : undefined;
   const analysisModalRun = analysisModalRunId ? runs.find((item) => item.id === analysisModalRunId) : undefined;
@@ -2427,6 +2436,21 @@ export default function DashboardPage() {
   );
   const recommendations = (promptSuggestions.length > 0 || loadingPrompts) && (
     <div className="workspace-recommendations">
+      <div className="workspace-recommendation-header">
+        <span><Sparkles size={15} aria-hidden="true" /> 推荐提问</span>
+        {promptSuggestions.length > 0 && (
+          <button
+            type="button"
+            onClick={refreshPromptSuggestions}
+            disabled={!selectedRepo || loading || loadingPrompts}
+            className="workspace-icon-button"
+            title="刷新推荐提示语"
+            aria-label="刷新推荐提示语"
+          >
+            <RefreshCw className={loadingPrompts ? "animate-spin" : undefined} size={15} />
+          </button>
+        )}
+      </div>
       <div className="workspace-prompt-list" role="group" aria-label="推荐提示语">
         {loadingPrompts && promptSuggestions.length === 0 && (
           <span className="text-xs text-slate-600" role="status">推荐生成中{promptLoadingDots}</span>
@@ -2439,23 +2463,12 @@ export default function DashboardPage() {
             disabled={!selectedRepo || loading || loadingPrompts}
             title={prompt}
           >
-            <MessageSquare size={14} aria-hidden="true" />
+            <span className="workspace-prompt-icon"><MessageSquare size={14} aria-hidden="true" /></span>
             <span>{prompt}</span>
+            <ArrowUpRight size={14} className="workspace-prompt-arrow" aria-hidden="true" />
           </button>
         ))}
       </div>
-      {promptSuggestions.length > 0 && (
-        <button
-          type="button"
-          onClick={refreshPromptSuggestions}
-          disabled={!selectedRepo || loading || loadingPrompts}
-          className="workspace-icon-button"
-          title="刷新推荐提示语"
-          aria-label="刷新推荐提示语"
-        >
-          <RefreshCw className={loadingPrompts ? "animate-spin" : undefined} size={15} />
-        </button>
-      )}
     </div>
   );
 
@@ -2465,14 +2478,13 @@ export default function DashboardPage() {
       data-sidebar-collapsed={isSidebarCollapsed}
     >
       <aside className="workspace-projects" aria-label="项目与会话">
-        <div className={`border-b border-line ${isSidebarCollapsed ? "p-2" : "p-4"}`}>
-          <div className={`flex items-center ${isSidebarCollapsed ? "flex-col gap-3" : "gap-3"}`}>
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-accent text-sm font-bold text-white">DF</div>
+        <div className="workspace-project-header">
+          <div className="workspace-project-heading">
             {!isSidebarCollapsed && (
-              <div className="min-w-0 flex-1">
-                <div className="workspace-display text-base font-semibold text-ink">ForgePilot AI</div>
-                <div className="truncate text-xs text-slate-500">研发团队 PR / Issue 智能协作 Agent</div>
-              </div>
+              <>
+                <span className="workspace-section-icon" data-tone="yellow"><Folder size={18} aria-hidden="true" /></span>
+                <h2 className="workspace-display">项目</h2>
+              </>
             )}
             <button
               onClick={() => setIsSidebarCollapsed((value) => !value)}
@@ -2485,32 +2497,31 @@ export default function DashboardPage() {
           </div>
 
           {isSidebarCollapsed ? (
-            <div className="mt-4 flex flex-col items-center gap-3">
-              <button onClick={openAddProject} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-700 transition hover:bg-white" title="添加项目">
+            <div className="workspace-project-tools">
+              <button onClick={openAddProject} className="workspace-icon-button" title="添加项目">
                 <Plus className="h-4 w-4" />
               </button>
               <button
                 onClick={refreshSelectedRepo}
                 disabled={!selectedRepo || syncing}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-700 transition hover:bg-white disabled:opacity-50"
+                className="workspace-icon-button"
                 title="刷新当前项目"
               >
                 <RefreshCw className={`h-4 w-4 ${syncing ? "animate-spin" : ""}`} />
               </button>
             </div>
           ) : (
-            <div className="mt-5 flex items-center justify-between">
-              <h2 className="workspace-display text-xl font-semibold text-ink">项目</h2>
-              <button onClick={openAddProject} className="workspace-primary">
-                <Plus className="h-3.5 w-3.5" />
+            <div className="mt-3">
+              <button onClick={openAddProject} className="workspace-primary w-full">
+                <Plus size={16} aria-hidden="true" />
                 添加项目
               </button>
             </div>
           )}
         </div>
 
-        <div className={`min-h-0 flex-1 overflow-y-auto ${isSidebarCollapsed ? "p-2" : "px-3 py-2"}`}>
-          {repos.length === 0 && !isSidebarCollapsed && <div className="rounded-md bg-white p-3 text-sm leading-6 text-slate-600">还没有项目。请先添加一个项目。</div>}
+        <div className="workspace-project-list">
+          {repos.length === 0 && !isSidebarCollapsed && <div className="workspace-empty">暂无项目</div>}
           {repos.map((repo) => {
             const conversations = conversationMap[repo.id] ?? [];
             const isExpanded = expandedRepoIds[repo.id] ?? selectedRepo?.id === repo.id;
@@ -2519,9 +2530,8 @@ export default function DashboardPage() {
               <button
                 key={repo.id}
                 onClick={() => selectProject(repo).catch(() => undefined)}
-                className={`mb-2 inline-flex h-9 w-9 items-center justify-center rounded-md transition ${
-                  isSelectedRepo ? "bg-white text-ink shadow-sm" : "text-slate-600 hover:bg-white"
-                }`}
+                className="workspace-icon-button"
+                aria-pressed={isSelectedRepo}
                 title={repo.full_name}
               >
                 <Folder className="h-4 w-4" />
@@ -2566,7 +2576,7 @@ export default function DashboardPage() {
                 </div>
                 {isExpanded && (
                   <div className="workspace-conversations">
-                    <h3 className="workspace-display px-2 pb-1 text-sm font-semibold text-ink">会话</h3>
+                    <h3 className="px-2 pb-1 text-xs font-semibold text-slate-600">会话</h3>
                     {conversations.length === 0 && <div className="px-2 py-1.5 text-xs text-slate-400">暂无会话</div>}
                     {conversations.map((conversation) => (
                       <div key={conversation.id} className="group/conversation flex items-center gap-1">
@@ -2602,7 +2612,7 @@ export default function DashboardPage() {
             <button
               onClick={refreshSelectedRepo}
               disabled={!selectedRepo || syncing}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-md border border-line bg-white px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-teal-50 disabled:opacity-60"
+              className="workspace-secondary w-full"
             >
               <RefreshCw className={`h-4 w-4 ${syncing ? "animate-spin" : ""}`} />
               {syncing ? "刷新中..." : "刷新当前项目"}
@@ -2613,32 +2623,30 @@ export default function DashboardPage() {
 
       <section className="workspace-main" style={{ "--workspace-width": `${workspaceWidth}px` } as CSSProperties}>
         <section className="workspace-overview" aria-label="项目总览">
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <div className="min-w-0">
-              <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
-                <h2 className="workspace-display text-[1.65rem] font-semibold text-ink">总览</h2>
-                <span className="text-xs text-slate-600">当前代码仓</span>
-                <span className="break-all text-sm font-semibold text-ink">{selectedRepo?.full_name || "未选择仓库"}</span>
-                {selectedConversation && <span className="max-w-full truncate rounded-full bg-panel px-2 py-0.5 text-xs text-slate-600" title={selectedConversation.title}>会话：{selectedConversation.title}</span>}
-              </div>
-            </div>
-            <div className="flex shrink-0 items-center gap-3">
-              <button onClick={openAddProject} className="text-xs text-accent hover:underline">
-                管理项目
-              </button>
-            </div>
+          <div className="workspace-overview-header">
+            <h2 className="workspace-display">项目总览</h2>
+            <a href="#workspace-context" className="workspace-context-link">
+              项目工作区 <ArrowDown size={14} aria-hidden="true" />
+            </a>
+          </div>
+          <div className="workspace-overview-meta">
+            <span className="workspace-repo-name" title={selectedRepo?.full_name}><Folder size={14} aria-hidden="true" />{selectedRepo?.full_name || "未选择仓库"}</span>
+            {selectedConversation && <span className="workspace-current-conversation" title={selectedConversation.title}><MessageSquare size={13} aria-hidden="true" />{selectedConversation.title}</span>}
           </div>
           <div className="workspace-metrics">
-            <MetricCard icon={ListTodo} label="待处理 Issue" value={openIssues.length} />
-            <MetricCard icon={GitPullRequest} label="待 Review PR" value={openPrs.length} />
-            <MetricCard icon={CheckCircle2} label="已处理 Issue" value={handledIssues.length} />
-            <MetricCard icon={XCircle} label="已拒绝 Issue" value={rejectedIssues.length} />
-            <MetricCard icon={AlertTriangle} label="失败 CI" value={failedRuns.length} />
-            <MetricCard icon={CheckCircle2} label="已合并 PR" value={mergedPrs.length} />
+            <MetricCard icon={ListTodo} label="待处理 Issue" value={openIssues.length} tone="yellow" />
+            <MetricCard icon={GitPullRequest} label="待审 PR" value={openPrs.length} tone="blue" />
+            <MetricCard icon={CheckCircle2} label="已处理 Issue" value={handledIssues.length} tone="green" />
+            <MetricCard icon={XCircle} label="已拒绝 Issue" value={rejectedIssues.length} tone="neutral" />
+            <MetricCard icon={AlertTriangle} label="失败 CI" value={failedRuns.length} tone="coral" />
+            <MetricCard icon={CheckCircle2} label="已合并 PR" value={mergedPrs.length} tone="green" />
           </div>
         </section>
 
         <section className="workspace-chat" aria-label="研发协作助手">
+          {!isEmptyConversation && (
+            <div className="workspace-chat-heading"><ForgeMark /><h1 className="workspace-display">研发协作助手</h1></div>
+          )}
           <div
             ref={chatScrollRef}
             className="workspace-transcript"
@@ -2653,17 +2661,21 @@ export default function DashboardPage() {
           >
             {isEmptyConversation ? (
               <div className="workspace-welcome">
-                <div className="workspace-welcome-copy">
-                  <span className="workspace-seal" aria-hidden="true">DF</span>
-                  <h1 className="workspace-display">研发协作助手</h1>
-                  <p>{selectedRepo ? "分析当前代码仓的 Issue、PR、CI，或整理工程周报。" : "添加一个项目，开始围绕代码仓协作。"}</p>
-                  {selectedRepo ? recommendations : (
-                    <button type="button" onClick={openAddProject} className="workspace-primary">
-                      <Plus size={15} aria-hidden="true" />
-                      添加项目
-                    </button>
-                  )}
+                <div className="workspace-welcome-banner">
+                  <div className="workspace-welcome-copy">
+                    <ForgeMark />
+                    <h1 className="workspace-display">研发协作助手</h1>
+                    <p>{selectedRepo ? "分析 Issue、审查 PR、排查 CI，或整理工程周报。" : "添加一个项目，开始围绕代码仓协作。"}</p>
+                    {!selectedRepo && (
+                      <button type="button" onClick={openAddProject} className="workspace-primary">
+                        <Plus size={16} aria-hidden="true" />
+                        添加项目
+                      </button>
+                    )}
+                  </div>
+                  <div className="workspace-welcome-art" aria-hidden="true" />
                 </div>
+                {selectedRepo && recommendations}
               </div>
             ) : (
               <div className="workspace-message-list">
@@ -2770,9 +2782,11 @@ export default function DashboardPage() {
             <div className="workspace-compose-field" data-plan={planMode}>
               <textarea
                 aria-label="输入消息"
+                rows={1}
                 value={message}
                 onChange={(event) => setMessage(event.target.value)}
-                placeholder="输入消息，询问当前代码仓..."
+                placeholder={selectedRepo ? "询问当前代码仓…" : "添加项目后即可提问"}
+                disabled={!selectedRepo}
                 onKeyDown={(event) => {
                   if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
                     event.preventDefault();
@@ -2788,10 +2802,11 @@ export default function DashboardPage() {
                   onClick={() => setPlanMode((value) => !value)}
                   disabled={loading}
                   aria-pressed={planMode}
-                  className="workspace-icon-button"
-                  title={planMode ? "切换到对话模式" : "切换到计划模式"}
+                  className="workspace-mode"
+                  title="计划模式"
                 >
-                  <ListTodo className="h-4 w-4" />
+                  <ListTodo size={16} aria-hidden="true" />
+                  计划模式
                 </button>
                 <button
                   onClick={() => (loading ? stopAgentResponse() : planMode ? createWorkflowPlan() : askAgent())}
@@ -2799,7 +2814,8 @@ export default function DashboardPage() {
                   className="workspace-send"
                   title={loading ? "停止响应" : "发送"}
                 >
-                  {loading ? <Square className="h-4 w-4 fill-current" /> : <Send className="h-5 w-5" />}
+                  {loading ? <Square className="h-4 w-4 fill-current" aria-hidden="true" /> : <Send size={17} aria-hidden="true" />}
+                  {loading ? "停止" : "发送"}
                 </button>
               </div>
             </div>
@@ -2808,48 +2824,48 @@ export default function DashboardPage() {
 
         <div className="workspace-resize" onMouseDown={startResize} title="拖拽调整 Workspace 宽度" />
 
-        <aside className="workspace-context" aria-label="项目工作区">
+        <aside id="workspace-context" className="workspace-context" aria-label="项目工作区" tabIndex={-1}>
           <div className="workspace-context-header">
-            <div className="flex items-center justify-between gap-3">
-              <h2 className="workspace-display text-[1.4rem] font-semibold text-ink">Workspace</h2>
-              <div className="flex shrink-0 items-center gap-2">
-                <div className="text-[11px] text-slate-500">
-                  Issues: {filteredIssues.length} · PRs: {filteredPrs.length}
-                </div>
-                <button
-                  onClick={refreshSelectedRepo}
-                  disabled={!selectedRepo || syncing}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line bg-white px-2 text-xs font-medium text-slate-700 transition hover:bg-teal-50 disabled:opacity-60"
-                  title="刷新 Issue/PR/CI"
-                  aria-label="刷新 Issue/PR/CI"
-                >
-                  <RefreshCw className={`h-3.5 w-3.5 ${syncing ? "animate-spin" : ""}`} />
-                  {syncing ? "刷新中" : "刷新"}
-                </button>
-              </div>
+            <div className="workspace-context-heading">
+              <span className="workspace-section-icon" data-tone="green"><ListTodo size={17} aria-hidden="true" /></span>
+              <h2 className="workspace-display">项目工作区</h2>
+              <button
+                onClick={refreshSelectedRepo}
+                disabled={!selectedRepo || syncing}
+                className="workspace-secondary"
+                title="刷新 Issue/PR/CI"
+                aria-label="刷新 Issue/PR/CI"
+              >
+                <RefreshCw size={14} className={syncing ? "animate-spin" : undefined} aria-hidden="true" />
+                {syncing ? "刷新中" : "刷新"}
+              </button>
             </div>
-            <div className="workspace-tabs mt-3 flex gap-1 overflow-x-auto">
-              {workspaceTabs.map((tab) => (
-                <button
-                  key={tab}
-                  onClick={() => {
-                    if (tab === "图谱" && selectedRepo && selectedWorkspaceItem) {
-                      const center = workspaceSelectionToGraphCenter(selectedWorkspaceItem);
-                      if (center) void loadKnowledgeGraph(selectedRepo.id, center);
-                    }
-                    setWorkspaceTab(tab);
-                  }}
-                  className="shrink-0 rounded-md px-3 py-1.5 text-xs font-medium transition"
-                  aria-pressed={workspaceTab === tab}
-                >
-                  {tab}
-                </button>
-              ))}
+            <div className="workspace-tabs" role="group" aria-label="项目工作区视图">
+              {workspaceTabs.map((tab) => {
+                const Icon = workspaceTabIcons[tab];
+                return (
+                  <button
+                    key={tab}
+                    onClick={() => {
+                      if (tab === "图谱" && selectedRepo && selectedWorkspaceItem) {
+                        const center = workspaceSelectionToGraphCenter(selectedWorkspaceItem);
+                        if (center) void loadKnowledgeGraph(selectedRepo.id, center);
+                      }
+                      setWorkspaceTab(tab);
+                    }}
+                    data-primary={Boolean(Icon)}
+                    aria-pressed={workspaceTab === tab}
+                  >
+                    {Icon && <Icon size={15} aria-hidden="true" />}
+                    {tab}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
           <div className="workspace-context-scroll">
-          {!hasWorkspaceDetail && (workspaceTab === "Issue" || workspaceTab === "PR" || workspaceTab === "CI") && (
+          {!hasWorkspaceDetail && isRecordTab && selectedRepo && (
             <WorkspaceControls
               query={workspaceQuery}
               status={workspaceStatus}
@@ -2891,7 +2907,13 @@ export default function DashboardPage() {
             />
           )}
 
-          {!hasWorkspaceDetail && workspaceTab === "Issue" && (
+          {!hasWorkspaceDetail && isRecordTab && !showRecords && (
+            <div className={selectedRepo ? "mt-3" : undefined}>
+              <EmptyWorkspaceState label={selectedRepo ? `没有符合当前条件的 ${workspaceTab} 记录。` : "添加项目后，可在此查看 Issue、PR 和 CI。"} />
+            </div>
+          )}
+
+          {showRecords && workspaceTab === "Issue" && (
             <div className="mt-3">
               {issueCategoryMeta.map((category) => {
                 const items = filteredIssues.filter((item) => classifyIssue(item) === category.key);
@@ -2919,7 +2941,7 @@ export default function DashboardPage() {
             </div>
           )}
 
-          {!hasWorkspaceDetail && workspaceTab === "PR" && (
+          {showRecords && workspaceTab === "PR" && (
             <div className="mt-3">
               {prCategoryMeta.map((category) => {
                 const items = filteredPrs.filter((item) => classifyPr(item) === category.key);
@@ -2947,9 +2969,8 @@ export default function DashboardPage() {
             </div>
           )}
 
-          {!hasWorkspaceDetail && workspaceTab === "CI" && (
+          {showRecords && workspaceTab === "CI" && (
             <div className="mt-4 space-y-2">
-              {filteredRuns.length === 0 && <EmptyWorkspaceState label="暂无 Workflow Run" />}
               {filteredRuns.map((item) => (
                 <WorkspaceItemButton
                   key={item.id}
@@ -4322,14 +4343,14 @@ function AddProjectOverlay({
   );
 }
 
-function MetricCard({ icon: Icon, label, value }: { icon: LucideIcon; label: string; value: number }) {
+function MetricCard({ icon: Icon, label, value, tone }: { icon: LucideIcon; label: string; value: number; tone: string }) {
   return (
-    <div className="workspace-metric">
-      <div className="workspace-metric-label">
-        <Icon size={15} aria-hidden="true" />
-        <span>{label}</span>
+    <div className="workspace-metric" data-tone={tone}>
+      <div className="workspace-metric-head">
+        <span className="workspace-metric-icon"><Icon size={15} aria-hidden="true" /></span>
+        <span className="workspace-metric-value">{value}</span>
       </div>
-      <div className="workspace-metric-value">{value}</div>
+      <div className="workspace-metric-label">{label}</div>
     </div>
   );
 }
@@ -4358,14 +4379,15 @@ function WorkspaceControls({
   onTimeChange: (value: string) => void;
 }) {
   return (
-    <div className="space-y-2">
+    <div className="workspace-filters space-y-2">
       <div className="relative">
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
         <input
           value={query}
+          aria-label="搜索工作区"
           onChange={(event) => onQueryChange(event.target.value)}
           placeholder="关键词搜索标题、正文、标签"
-          className="h-10 w-full rounded-md border border-line bg-white pl-9 pr-3 text-sm outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
+          className="h-10 w-full rounded-lg border border-line bg-white pl-9 pr-3 text-sm transition"
         />
       </div>
       <div className="grid grid-cols-3 gap-2">
@@ -4416,7 +4438,7 @@ function SelectFilter({
         value={value}
         disabled={disabled}
         onChange={(event) => onChange(event.target.value)}
-        className="h-9 w-full appearance-none rounded-md border border-line bg-white px-2 pr-7 text-xs text-slate-700 outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-100 disabled:bg-slate-100 disabled:text-slate-400"
+        className="h-9 w-full appearance-none rounded-lg border border-line bg-white px-2 pr-6 text-xs text-slate-700 transition disabled:bg-panel disabled:text-slate-500"
       >
         {children}
       </select>
@@ -4468,8 +4490,11 @@ function WorkspaceItemButton({ item }: { item: WorkspaceItem }) {
       data-selected={item.selected}
       data-status={item.meta}
     >
-      <div className="line-clamp-2 text-sm font-medium text-ink">{item.title}</div>
-      <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
+      <div className="flex items-start justify-between gap-2">
+        <div className="line-clamp-2 text-sm font-semibold">{item.title}</div>
+        <ArrowUpRight size={15} className="workspace-item-arrow" aria-hidden="true" />
+      </div>
+      <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-600">
         <span className="workspace-item-status">{item.meta}</span>
         {item.badges?.slice(0, 3).map((badge) => (
           <span key={badge} className="rounded-full bg-panel px-2 py-0.5">
@@ -4512,18 +4537,18 @@ function WorkspaceDetail({
   const updatedAt = issue?.updated_at ?? issue?.created_at ?? pr?.updated_at ?? pr?.created_at ?? run?.updated_at ?? run?.created_at;
 
   return (
-    <div className="mb-4 rounded-md border border-teal-200 bg-white p-4 shadow-sm">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">详情</div>
-          <h3 className="mt-1 text-sm font-semibold leading-6 text-ink">{title}</h3>
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
+    <div className="workspace-detail">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <button onClick={onClose} className="workspace-secondary">
+          <ArrowLeft size={14} aria-hidden="true" />
+          返回列表
+        </button>
+        <div className="flex items-center">
           {issue && (
             <button
               onClick={onAnalyzeIssue}
               disabled={!onAnalyzeIssue || analyzingIssue}
-              className="inline-flex items-center gap-1 rounded-md bg-accent px-2.5 py-1 text-xs font-medium text-white transition hover:bg-teal-700 disabled:opacity-60"
+              className="workspace-primary"
             >
               <ListTodo className="h-3.5 w-3.5" />
               {analyzingIssue ? "分析中..." : "分析当前 Issue"}
@@ -4533,7 +4558,7 @@ function WorkspaceDetail({
             <button
               onClick={onAnalyzePr}
               disabled={!onAnalyzePr || analyzingPr}
-              className="inline-flex items-center gap-1 rounded-md bg-accent px-2.5 py-1 text-xs font-medium text-white transition hover:bg-teal-700 disabled:opacity-60"
+              className="workspace-primary"
             >
               <GitPullRequest className="h-3.5 w-3.5" />
               {analyzingPr ? "分析中..." : "分析当前 PR"}
@@ -4543,17 +4568,15 @@ function WorkspaceDetail({
             <button
               onClick={onAnalyzeRun}
               disabled={!onAnalyzeRun || analyzingRun}
-              className="inline-flex items-center gap-1 rounded-md bg-accent px-2.5 py-1 text-xs font-medium text-white transition hover:bg-teal-700 disabled:opacity-60"
+              className="workspace-primary"
             >
               <AlertTriangle className="h-3.5 w-3.5" />
               {analyzingRun ? "排查中..." : "分析当前 CI"}
             </button>
           )}
-          <button onClick={onClose} className="rounded-md border border-line px-2 py-1 text-xs text-slate-500 transition hover:bg-panel">
-            关闭
-          </button>
         </div>
       </div>
+      <h3 className="mt-4 text-base font-bold leading-6 text-ink">{title}</h3>
       <div className="mt-3 flex flex-wrap gap-2">
         <MetaPill label="状态" value={status} />
         <MetaPill label="负责人" value={owner} />

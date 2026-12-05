@@ -1,29 +1,125 @@
 """Account registration, sessions, login statistics, and the community room."""
+import base64
 import ipaddress
+import hashlib
+import io
 import secrets
 import smtplib
+import unicodedata
+import uuid
+import warnings
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Response, UploadFile, WebSocket, WebSocketDisconnect
+from PIL import Image, ImageDraw, ImageFilter, ImageOps, UnidentifiedImageError
 from pydantic import BaseModel, Field
 from sqlalchemy import delete, func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.db.accounts import Account, AccountRateLimit, AccountSession, EmailCode, LoginEvent, RoomMessage, SliderChallenge
+from app.db.accounts import Account, AccountProfile, AccountRateLimit, AccountSession, EmailCode, LoginEvent, RoomMessage, SliderChallenge
 from app.db.session import SessionLocal, get_db
 from app.services.account_security import hash_password, verify_password, new_session_token, hash_session_token
 
 router = APIRouter()
 COOKIE = "forgepilot_session"
 connections: set[WebSocket] = set()
+MAX_AVATAR_BYTES = 5 * 1024 * 1024
+MAX_AVATAR_PIXELS = 16_000_000
 
 
 def now():
     return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
+def _slider_challenge_image(target: int) -> dict[str, str]:
+    width, height, scale = 360, 144, 2
+    scaled_width, scaled_height = width * scale, height * scale
+    palettes = (
+        ((200, 225, 233), (235, 241, 216), (130, 178, 162), (81, 143, 117), (47, 98, 78), (250, 216, 145)),
+        ((205, 224, 239), (245, 231, 211), (112, 157, 178), (78, 139, 149), (47, 103, 111), (255, 212, 135)),
+        ((217, 231, 216), (246, 235, 194), (151, 184, 143), (102, 155, 110), (49, 105, 77), (250, 216, 132)),
+    )
+    theme = secrets.randbelow(len(palettes))
+    sky_top, sky_bottom, far_color, near_color, dark_color, sun_color = palettes[theme]
+    image = Image.new("RGB", (scaled_width, scaled_height))
+    draw = ImageDraw.Draw(image)
+
+    for y in range(scaled_height):
+        ratio = y / (scaled_height - 1)
+        color = tuple(round(start * (1 - ratio) + end * ratio) for start, end in zip(sky_top, sky_bottom))
+        draw.line((0, y, scaled_width, y), fill=color)
+
+    def xy(value: int) -> int:
+        return value * scale
+
+    sun_x = secrets.choice((42, 300, 318))
+    draw.ellipse((xy(sun_x - 17), xy(15), xy(sun_x + 17), xy(49)), fill=sun_color)
+
+    def cloud(x: int, y: int, size: int) -> None:
+        color = (248, 250, 242)
+        draw.ellipse((xy(x), xy(y + size // 3), xy(x + size), xy(y + size)), fill=color)
+        draw.ellipse((xy(x + size // 3), xy(y), xy(x + size + size // 3), xy(y + size)), fill=color)
+        draw.ellipse((xy(x + size * 2 // 3), xy(y + size // 4), xy(x + size * 5 // 3), xy(y + size)), fill=color)
+
+    cloud(45, 18, 18)
+    cloud(196, 26, 13)
+
+    if theme == 1:
+        horizon = xy(82)
+        draw.polygon([(0, horizon), (scaled_width, horizon), (scaled_width, scaled_height), (0, scaled_height)], fill=(92, 166, 180))
+        draw.polygon([(0, xy(111)), (xy(70), xy(101)), (xy(145), xy(112)), (xy(236), xy(98)), (scaled_width, xy(111)), (scaled_width, scaled_height), (0, scaled_height)], fill=(228, 204, 155))
+        for row in (91, 101, 116):
+            for x in range(12 + row % 8, width, 44):
+                draw.line((xy(x), xy(row), xy(x + 17), xy(row)), fill=(204, 230, 219), width=scale)
+        draw.polygon([(0, xy(82)), (xy(57), xy(67)), (xy(120), xy(84)), (xy(206), xy(70)), (xy(280), xy(83)), (scaled_width, xy(72)), (scaled_width, xy(88)), (0, xy(91))], fill=far_color)
+    else:
+        draw.polygon([(0, xy(88)), (xy(45), xy(61)), (xy(96), xy(82)), (xy(150), xy(53)), (xy(208), xy(81)), (xy(268), xy(60)), (scaled_width, xy(81)), (scaled_width, scaled_height), (0, scaled_height)], fill=far_color)
+        draw.polygon([(0, xy(108)), (xy(54), xy(88)), (xy(116), xy(103)), (xy(188), xy(84)), (xy(255), xy(105)), (xy(313), xy(87)), (scaled_width, xy(104)), (scaled_width, scaled_height), (0, scaled_height)], fill=near_color)
+        if theme == 2:
+            for x, top in ((30, 88), (76, 96), (284, 89), (328, 97)):
+                draw.rectangle((xy(x + 5), xy(top + 17), xy(x + 9), xy(133)), fill=dark_color)
+                draw.ellipse((xy(x - 3), xy(top), xy(x + 17), xy(top + 24)), fill=dark_color)
+                draw.ellipse((xy(x), xy(top - 7), xy(x + 20), xy(top + 17)), fill=(76, 128, 91))
+
+    for x, y in ((23, 122), (115, 131), (219, 122), (337, 126)):
+        draw.ellipse((xy(x), xy(y), xy(x + 3), xy(y + 3)), fill=(255, 241, 197))
+
+    # The movable tile and the cutout share one anti-aliased jigsaw mask.
+    piece_size, piece_top = 46, 48
+    piece_scale = piece_size * scale
+    mask = Image.new("L", (piece_scale, piece_scale), 0)
+    mask_draw = ImageDraw.Draw(mask)
+    mask_draw.rounded_rectangle((xy(8), xy(8), xy(38), xy(38)), radius=xy(4), fill=255)
+    mask_draw.ellipse((xy(15), 0, xy(31), xy(16)), fill=255)
+    mask_draw.ellipse((xy(30), xy(15), piece_scale - 1, xy(31)), fill=255)
+    mask_draw.ellipse((xy(15), xy(30), xy(31), piece_scale - 1), fill=255)
+    mask_draw.ellipse((0, xy(15), xy(16), xy(31)), fill=0)
+
+    piece_box = (xy(target), xy(piece_top), xy(target + piece_size), xy(piece_top + piece_size))
+    source_piece = image.crop(piece_box).convert("RGBA")
+    outer_mask = mask.filter(ImageFilter.MaxFilter(7))
+    piece = Image.new("RGBA", mask.size, (0, 0, 0, 0))
+    piece.paste((255, 255, 255, 255), (0, 0), outer_mask)
+    piece.paste(source_piece, (0, 0), mask)
+
+    shadow = mask.filter(ImageFilter.GaussianBlur(xy(2)))
+    image.paste((28, 63, 48), (piece_box[0] + xy(2), piece_box[1] + xy(2)), shadow)
+    image.paste((255, 255, 255), (piece_box[0], piece_box[1]), outer_mask)
+    image.paste(dark_color, (piece_box[0], piece_box[1]), mask)
+
+    def data_uri(bitmap: Image.Image) -> str:
+        output = io.BytesIO()
+        bitmap.save(output, format="PNG", optimize=True)
+        encoded = base64.b64encode(output.getvalue()).decode("ascii")
+        return f"data:image/png;base64,{encoded}"
+
+    rendered = image.resize((width, height), Image.Resampling.LANCZOS)
+    rendered_piece = piece.resize((piece_size, piece_size), Image.Resampling.LANCZOS)
+    return {"image": data_uri(rendered), "piece": data_uri(rendered_piece)}
 
 
 def current_account(token: str | None, db: Session) -> Account | None:
@@ -46,8 +142,42 @@ def require_admin(account: Account = Depends(require_account)) -> Account:
     return account
 
 
-def public_account(account: Account) -> dict:
-    return {"id": str(account.id), "name": account.email.split("@")[0], "email": account.email, "is_admin": account.is_admin}
+def profile_name(account: Account, profile: AccountProfile | None) -> str:
+    return profile.display_name if profile and profile.display_name else account.email.split("@")[0]
+
+
+def avatar_url(account: Account, profile: AccountProfile | None) -> str | None:
+    if not profile or not profile.avatar_version:
+        return None
+    return f"/api/account/avatars/{account.id}?v={profile.avatar_version}"
+
+
+def public_account(account: Account, profile: AccountProfile | None) -> dict:
+    return {"id": str(account.id), "name": profile_name(account, profile), "email": account.email,
+            "is_admin": account.is_admin, "bio": profile.bio if profile and profile.bio else "",
+            "avatar_url": avatar_url(account, profile)}
+
+
+def normalize_avatar(data: bytes) -> bytes:
+    """Decode a supported image and save a small, metadata-free square PNG."""
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", Image.DecompressionBombWarning)
+            with Image.open(io.BytesIO(data)) as source:
+                if source.format not in {"JPEG", "PNG", "WEBP"} or getattr(source, "n_frames", 1) != 1:
+                    raise HTTPException(400, "请选择静态 JPG、PNG 或 WebP 图片")
+                if source.width * source.height > MAX_AVATAR_PIXELS or max(source.size) > 8192:
+                    raise HTTPException(400, "图片尺寸过大，请选择最长边不超过 8192 且不超过 1600 万像素的图片")
+                source.load()
+                oriented = ImageOps.exif_transpose(source)
+                has_alpha = "A" in oriented.getbands() or "transparency" in oriented.info
+                converted = oriented.convert("RGBA" if has_alpha else "RGB")
+                square = ImageOps.fit(converted, (384, 384), method=Image.Resampling.LANCZOS)
+                output = io.BytesIO()
+                square.save(output, format="PNG", optimize=True)
+                return output.getvalue()
+    except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError, Image.DecompressionBombWarning):
+        raise HTTPException(400, "图片无法读取，请选择有效的 JPG、PNG 或 WebP 图片") from None
 
 
 def rate_limit(db: Session, request: Request, action: str, limit: int, minutes: int = 10):
@@ -86,7 +216,7 @@ class RegisterInput(EmailInput):
 class LoginInput(EmailInput):
     password: str = Field(min_length=1, max_length=128)
     challenge_id: str = Field(max_length=64)
-    position: int = Field(ge=0, le=260)
+    position: int = Field(ge=0, le=314)
 
 
 @router.post("/email-code")
@@ -152,13 +282,12 @@ def register(payload: RegisterInput, db: Session = Depends(get_db)):
 def challenge(request: Request, db: Session = Depends(get_db)):
     rate_limit(db, request, "challenge", 60)
     db.query(SliderChallenge).filter(SliderChallenge.expires_at < now()).delete()
-    target = secrets.randbelow(170) + 70
+    target = secrets.randbelow(183) + 78
     challenge_id = secrets.token_urlsafe(24)
     db.add(SliderChallenge(id=challenge_id, target=target, expires_at=now() + timedelta(minutes=3)))
     db.commit()
-    # The image gives the user the visual target without exposing its value as a separate field.
-    svg = f'<svg xmlns="http://www.w3.org/2000/svg" width="300" height="90"><rect width="300" height="90" fill="#d9e9df"/><path d="M0 75 Q50 18 100 62 T200 42 T300 60 V90 H0" fill="#95c4a9"/><circle cx="45" cy="20" r="12" fill="#f5d88f"/><rect x="{target}" y="32" width="28" height="28" rx="5" fill="#426b57" stroke="white" stroke-width="3"/></svg>'
-    return {"id": challenge_id, "image": svg}
+    # Keep the exact target coordinate in the database, not in inspectable vector markup.
+    return {"id": challenge_id, **_slider_challenge_image(target)}
 
 
 @router.post("/login")
@@ -192,12 +321,80 @@ async def login(payload: LoginInput, request: Request, response: Response, db: S
     db.add(LoginEvent(account_id=account.id, ip_address=ip, location=location))
     db.commit()
     response.set_cookie(COOKIE, token, httponly=True, secure=settings.account_cookie_secure, samesite="lax", max_age=7 * 86400, path="/")
-    return public_account(account)
+    return public_account(account, db.get(AccountProfile, account.id))
 
 
 @router.get("/me")
-def me(account: Account = Depends(require_account)):
-    return public_account(account)
+def me(account: Account = Depends(require_account), db: Session = Depends(get_db)):
+    return public_account(account, db.get(AccountProfile, account.id))
+
+
+@router.post("/profile")
+async def update_profile(
+    name: str = Form(..., max_length=64),
+    bio: str = Form("", max_length=160),
+    remove_avatar: bool = Form(False),
+    avatar: UploadFile | None = File(None),
+    account: Account = Depends(require_account),
+    db: Session = Depends(get_db),
+):
+    name = name.strip()
+    bio = bio.replace("\r\n", "\n").replace("\r", "\n").strip()
+    if not name or any(unicodedata.category(char) in {"Cc", "Cs"} for char in name):
+        raise HTTPException(400, "请输入 1 至 64 个字符的昵称")
+    if any(unicodedata.category(char) in {"Cc", "Cs"} and char != "\n" for char in bio):
+        raise HTTPException(400, "个人简介包含无效字符")
+    if avatar and remove_avatar:
+        raise HTTPException(400, "请选择上传新头像或移除头像")
+
+    avatar_png = None
+    if avatar:
+        try:
+            data = await avatar.read(MAX_AVATAR_BYTES + 1)
+        finally:
+            await avatar.close()
+        if len(data) > MAX_AVATAR_BYTES:
+            raise HTTPException(413, "头像图片不能超过 5 MB")
+        avatar_png = normalize_avatar(data)
+
+    profile = db.get(AccountProfile, account.id)
+    if profile is None:
+        profile = AccountProfile(account_id=account.id)
+        db.add(profile)
+    profile.display_name = name
+    profile.bio = bio or None
+    if avatar_png is not None:
+        profile.avatar_png = avatar_png
+        profile.avatar_version = hashlib.sha256(avatar_png).hexdigest()[:16]
+    elif remove_avatar:
+        profile.avatar_png = None
+        profile.avatar_version = None
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, "资料已发生变化，请刷新后重试") from None
+    db.refresh(profile)
+    result = public_account(account, profile)
+    event = {"type": "profile_updated", "account_id": result["id"], "name": result["name"], "avatar_url": result["avatar_url"]}
+    for peer in list(connections):
+        try:
+            if not current_account(peer.cookies.get(COOKIE), db):
+                connections.discard(peer)
+                await peer.close(code=1008)
+                continue
+            await peer.send_json(event)
+        except Exception:
+            connections.discard(peer)
+    return result
+
+
+@router.get("/avatars/{account_id}")
+def get_avatar(account_id: uuid.UUID, _account: Account = Depends(require_account), db: Session = Depends(get_db)):
+    profile = db.get(AccountProfile, account_id)
+    if not profile or not profile.avatar_png:
+        raise HTTPException(404, "头像不存在")
+    return Response(content=profile.avatar_png, media_type="image/png", headers={"Cache-Control": "private, no-cache", "X-Content-Type-Options": "nosniff"})
 
 
 @router.post("/logout")
@@ -216,14 +413,19 @@ def stats(_admin: Account = Depends(require_admin), db: Session = Depends(get_db
     return {"users": db.query(func.count(Account.id)).scalar(), "logins": db.query(func.count(LoginEvent.id)).scalar(), "active_users": db.query(func.count(func.distinct(LoginEvent.account_id))).filter(LoginEvent.created_at >= now() - timedelta(days=7)).scalar(), "events": [{"email": a.email, "ip": e.ip_address, "location": e.location, "created_at": e.created_at.isoformat() + "Z"} for e, a in rows]}
 
 
-def room_item(message: RoomMessage, account: Account) -> dict:
-    return {"id": str(message.id), "name": account.email.split("@")[0], "is_admin": account.is_admin, "content": message.content, "kind": message.kind, "created_at": message.created_at.isoformat() + "Z"}
+def room_item(message: RoomMessage, account: Account, profile: AccountProfile | None) -> dict:
+    return {"id": str(message.id), "account_id": str(account.id), "name": profile_name(account, profile),
+            "avatar_url": avatar_url(account, profile), "is_admin": account.is_admin,
+            "content": message.content, "kind": message.kind, "created_at": message.created_at.isoformat() + "Z"}
 
 
 @router.get("/room/messages")
 def room_messages(_account: Account = Depends(require_account), db: Session = Depends(get_db)):
-    rows = db.query(RoomMessage, Account).join(Account, RoomMessage.account_id == Account.id).order_by(RoomMessage.created_at.desc()).limit(100).all()
-    return [room_item(m, a) for m, a in reversed(rows)]
+    rows = (db.query(RoomMessage, Account, AccountProfile)
+            .join(Account, RoomMessage.account_id == Account.id)
+            .outerjoin(AccountProfile, AccountProfile.account_id == Account.id)
+            .order_by(RoomMessage.created_at.desc()).limit(100).all())
+    return [room_item(message, account, profile) for message, account, profile in reversed(rows)]
 
 
 @router.websocket("/room/ws")
@@ -252,14 +454,16 @@ async def room_socket(ws: WebSocket):
             if not content or len(content) > 1000 or kind not in ("chat", "feedback"):
                 continue
             # Recheck revocation and expiration for long-lived connections.
-            if not current_account(ws.cookies.get(COOKIE), db):
+            db.expire_all()
+            account = current_account(ws.cookies.get(COOKIE), db)
+            if not account:
                 await ws.close(code=1008)
                 break
             message = RoomMessage(account_id=account.id, content=content, kind=kind)
             db.add(message)
             db.commit()
             db.refresh(message)
-            item = room_item(message, account)
+            item = room_item(message, account, db.get(AccountProfile, account.id))
             for peer in list(connections):
                 try:
                     if not current_account(peer.cookies.get(COOKIE), db):

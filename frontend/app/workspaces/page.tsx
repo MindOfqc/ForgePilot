@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { apiGet, apiPost } from "@/lib/api";
 import type { Repository } from "@/lib/types";
 import { Card, PageTitle, PrimaryButton } from "@/components/ui/card";
+import { FileText } from "@/components/ui/sketch-icons";
 
 type Workspace = {
   id: string;
@@ -80,7 +81,7 @@ export default function WorkspacesPage() {
 
   return (
     <>
-      <PageTitle title="团队工作区" description="把多个仓库聚合成 workspace，生成跨仓库研发周报和风险概览。" />
+      <PageTitle title="团队工作区" eyebrow="TEAM REPORTS" icon={FileText} description="把多个仓库聚合成 workspace，生成跨仓库研发周报和风险概览。" />
       <div className="grid gap-4 lg:grid-cols-[380px_1fr]">
         <Card>
           <label className="text-sm font-medium text-slate-700">

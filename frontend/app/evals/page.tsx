@@ -409,11 +409,13 @@ export default function EvalsPage() {
     <>
       <PageTitle
         title="ChatAgent RAGAS 质量工作台"
+        eyebrow="EVALUATION"
+        icon={Gauge}
         description="使用固定评测集运行真实 ChatAgent，定位检索、生成和 Judge 问题，并完成重评分与回归对比。"
       />
 
       <section className="grid gap-4 lg:grid-cols-[360px_minmax(0,1fr)]">
-        <div className="rounded-md border border-line bg-white p-5">
+        <div className="app-panel p-5">
           <div className="flex items-center gap-2 text-sm font-semibold text-ink">
             <Gauge className="h-4 w-4 text-teal-700" />评测配置
           </div>
@@ -468,7 +470,7 @@ export default function EvalsPage() {
           </PrimaryButton>
         </div>
 
-        <div className="min-w-0 rounded-md border border-line bg-white p-5">
+        <div className="app-panel min-w-0 p-5">
           <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-4">
             <div>
               <div className="text-sm font-semibold text-ink">本次评测结果</div>
@@ -538,7 +540,7 @@ export default function EvalsPage() {
       {result && !active && cases.length > 0 && <CaseDiagnostics cases={cases} />}
 
       {result && !active && (
-        <section className="mt-4 rounded-md border border-line bg-white p-5">
+        <section className="app-panel mt-4 p-5">
           <div className="flex items-center gap-2 font-semibold text-ink"><GitCompareArrows className="h-4 w-4 text-teal-700" />回归对比</div>
           <p className="mt-2 text-sm text-slate-600">选择一次历史运行作为基线。评测集 Hash、Judge、Ragas 和 Top-K 不一致时，系统会明确拒绝把结果当作严格对照。</p>
           <div className="mt-4 flex flex-col gap-2 sm:flex-row">
@@ -554,7 +556,7 @@ export default function EvalsPage() {
         </section>
       )}
 
-      <section className="mt-4 rounded-md border border-line bg-white p-5">
+      <section className="app-panel mt-4 p-5">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 font-semibold text-ink"><History className="h-4 w-4 text-teal-700" />历史评测</div>
           <span className="text-xs text-slate-500">点击记录恢复完整结果</span>
@@ -640,7 +642,7 @@ function DiagnosticOverview({ result }: { result: EvalResult }) {
 function CaseDiagnostics({ cases }: { cases: RagCaseResult[] }) {
   const ordered = [...cases].sort((left, right) => Number(casePassed(left)) - Number(casePassed(right)));
   return (
-    <section className="mt-4 rounded-md border border-line bg-white p-5">
+    <section className="app-panel mt-4 p-5">
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2 font-semibold text-ink"><SearchCheck className="h-4 w-4 text-teal-700" />逐题诊断</div>
         <span className="text-xs text-slate-500">失败用例优先排列，点击展开完整运行现场</span>

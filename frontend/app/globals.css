@@ -3,16 +3,26 @@
 @tailwind utilities;
 
 :root {
-  --ink: #252a27;
-  --bamboo: #263d35;
-  --bamboo-hover: #365449;
-  --bamboo-tint: #e3e9dd;
-  --paper: #faf7ef;
-  --moon-white: #f2f0e8;
-  --paper-rule: #d8d4c8;
-  --muted-ink: #5c665e;
-  --display-font: "Noto Serif SC", "Songti SC", "SimSun", Georgia, serif;
-  --app-header-height: 3.625rem;
+  --ink-rgb: 47 45 35;
+  --accent-rgb: 31 85 67;
+  --panel-rgb: 246 239 223;
+  --line-rgb: 208 197 176;
+  --ink: rgb(var(--ink-rgb));
+  --bamboo: rgb(var(--accent-rgb));
+  --bamboo-hover: #154635;
+  --bamboo-tint: #dcf0dd;
+  --paper: #fffcf4;
+  --moon-white: #fbf2df;
+  --paper-rule: rgb(var(--line-rgb));
+  --muted-ink: #625a4b;
+  --yellow: #ffcb63;
+  --yellow-tint: #fff0c8;
+  --coral-tint: #ffe1d4;
+  --blue-tint: #e1eeff;
+  --offset-shadow: 3px 3px 0 var(--ink);
+  --surface-radius: 1rem;
+  --app-header-height: 4.125rem;
+  --app-gutter: clamp(.75rem, 1.6vw, 1.5rem);
 }
 
 html,
@@ -22,32 +32,53 @@ body {
 
 body {
   color: var(--ink);
-  background: var(--moon-white);
-  font-family: ui-sans-serif, system-ui, "Microsoft YaHei", "PingFang SC", sans-serif;
+  background: radial-gradient(#c9a97042 1px, transparent 1px) 0 0 / 20px 20px var(--moon-white);
+  font-family: "Inter", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
 }
 
 .app-header {
   display: flex;
-  align-items: stretch;
+  align-items: center;
+  gap: clamp(1rem, 3vw, 2.75rem);
   block-size: var(--app-header-height);
-  border-bottom: 1px solid var(--paper-rule);
+  border-bottom: 2px solid var(--ink);
   background: var(--paper);
-  padding-inline: clamp(.75rem, 2.4vw, 2.25rem) .5rem;
+  padding-inline: var(--app-gutter);
 }
 
 .app-brand {
-  align-self: center;
+  display: inline-flex;
+  align-items: center;
   flex: none;
-  margin-inline-end: clamp(.75rem, 2vw, 1.75rem);
-  color: var(--bamboo);
-  font: 700 clamp(1rem, 1.45vw, 1.35rem)/1 var(--display-font);
+  gap: .7rem;
+  color: var(--ink);
+  font-size: 1.24rem;
+  font-weight: 850;
+  letter-spacing: -.035em;
   white-space: nowrap;
+}
+
+.app-brand-ai {
+  color: var(--bamboo);
+  font-size: .78em;
+  font-weight: 750;
+  letter-spacing: 0;
+}
+
+.forge-mark {
+  display: block;
+  flex: none;
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  object-fit: contain;
 }
 
 .app-navigation {
   display: flex;
-  align-items: stretch;
+  align-items: center;
+  gap: .25rem;
   min-width: 0;
+  padding: .25rem .25rem .375rem;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -55,37 +86,109 @@ body {
 .app-navigation a {
   display: inline-flex;
   align-items: center;
-  gap: .35rem;
   flex: none;
-  padding: 2px clamp(.625rem, 1.1vw, 1.25rem) 0;
-  border-bottom: 3px solid transparent;
+  gap: .38rem;
+  min-height: 2.375rem;
+  padding: .35rem clamp(.28rem, .45vw, .46rem);
+  border: 1.5px solid transparent;
+  border-radius: .6rem;
   color: var(--muted-ink);
-  font-size: .875rem;
+  font-size: .82rem;
+  font-weight: 620;
   white-space: nowrap;
+}
+
+.app-navigation a:hover {
+  color: var(--ink);
+  background: var(--yellow-tint);
 }
 
 .app-navigation a svg {
   flex: none;
 }
 
-.app-navigation a:hover,
 .app-navigation a[aria-current="page"] {
-  color: var(--bamboo);
-  background: #e8e5d947;
-}
-
-.app-navigation a[aria-current="page"] {
-  border-bottom-color: var(--bamboo);
-  font-weight: 650;
+  border-color: var(--ink);
+  background: var(--yellow);
+  box-shadow: 2px 2px 0 var(--ink);
+  color: var(--ink);
+  font-weight: 750;
 }
 
 :where(a, button, input, select, textarea, [tabindex]):focus-visible {
-  outline: 2px solid #486b55;
+  outline: 2px solid var(--bamboo);
   outline-offset: 2px;
 }
 
 .app-navigation a:focus-visible {
-  outline-offset: -4px;
+  outline-offset: -3px;
+}
+
+.app-subpage {
+  width: min(100%, 96rem);
+  margin-inline: auto;
+  padding: clamp(1rem, 2.8vw, 2.5rem) var(--app-gutter) 5rem;
+}
+
+.app-card {
+  border: 2px solid var(--ink);
+  border-radius: 1rem 1.08rem .94rem 1.04rem;
+  background: var(--paper);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.app-primary {
+  min-height: 2.5rem;
+  border: 1.5px solid var(--ink);
+  background: var(--yellow);
+  box-shadow: 2px 2px 0 var(--ink);
+  color: var(--ink);
+  font-weight: 750;
+}
+
+.app-primary:not(:disabled):hover {
+  background: #ffda88;
+}
+
+.app-ghost { border: 1.5px solid #b9ad98; border-radius: .7rem; background: #fffefa; }
+.app-ghost:not(:disabled):hover { border-color: var(--ink); background: var(--yellow-tint); }
+
+.app-page-heading { display:flex; align-items:flex-start; gap:.85rem; margin-bottom:1.4rem; padding-bottom:1.1rem; border-bottom:1px dashed #b7aa91; }
+.app-page-heading__icon { display:grid; flex:none; place-items:center; width:2.85rem; height:2.85rem; border:2px solid var(--ink); border-radius:.85rem .75rem .9rem .72rem; background:var(--yellow-tint); box-shadow:2px 2px 0 var(--ink); }
+.app-page-heading__eyebrow { color:#8b7353; font-size:.61rem; font-weight:850; letter-spacing:.12em; }
+.app-page-heading h1 { margin:.15rem 0 .3rem; font-size:clamp(1.55rem,2.4vw,2rem); font-weight:850; letter-spacing:-.035em; line-height:1.2; }
+.app-page-heading p { max-width:60rem; color:var(--muted-ink); font-size:.86rem; line-height:1.6; }
+
+.app-panel { min-width:0; border:2px solid var(--ink); border-radius:1rem; background:var(--paper); box-shadow:3px 3px 0 var(--ink); }
+.app-subpage :is(input, select, textarea)[class~="border"] { border-width:1.5px; border-color:#b5a991; border-radius:.6rem; background-color:#fffefa; color:var(--ink); }
+.app-subpage :is(input, select, textarea):focus-visible { outline:2px solid var(--bamboo); outline-offset:2px; }
+.app-subpage :is(input, select, textarea):disabled { background-color:#f1ecdf; opacity:.7; cursor:not-allowed; }
+
+@media (max-width: 43.99rem) {
+  :root {
+    --app-header-height: 6.25rem;
+  }
+
+  .app-header {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    gap: .15rem;
+  }
+
+  .app-brand {
+    align-self: start;
+    padding: .25rem 0;
+  }
+
+  .app-navigation {
+    margin-inline: -.2rem;
+  }
+
+  .app-navigation a {
+    min-height: 2.375rem;
+    padding-inline: .55rem;
+  }
 }
 
 button,

@@ -95,16 +95,16 @@ export default function ActionDraftsPage() {
 
   return (
     <>
-      <PageTitle title="安全草稿与人工确认" description="Agent 的外部写操作先落成可审查草稿；只有具备批准权限的人确认后，系统才执行并写入审计记录。" />
+      <PageTitle title="安全草稿与人工确认" eyebrow="ACTION DRAFTS" icon={ShieldAlert} description="Agent 的外部写操作先落成可审查草稿；只有具备批准权限的人确认后，系统才执行并写入审计记录。" />
 
-      <section className="grid gap-3 border-y border-line bg-white px-4 py-4 sm:grid-cols-3">
+      <section className="app-panel grid gap-3 px-4 py-4 sm:grid-cols-3">
         <Summary icon={FileText} label="全部草稿" value={drafts.length} />
         <Summary icon={Clock3} label="待确认" value={pendingCount} tone="amber" />
         <Summary icon={CheckCircle2} label="已执行" value={executedCount} tone="green" />
       </section>
 
       <div className="mt-4 grid gap-5 xl:grid-cols-[360px_minmax(0,1fr)]">
-        <section className="self-start rounded-md border border-line bg-white p-5">
+        <section className="app-panel self-start p-5">
           <div className="flex items-center gap-2 text-sm font-semibold text-ink"><ShieldAlert className="h-4 w-4 text-amber-600" />创建安全草稿</div>
           <p className="mt-2 text-xs leading-5 text-slate-500">这里只保存建议内容，不会直接写入外部系统。</p>
           <label className="mt-4 block text-sm font-medium text-slate-700">仓库
@@ -125,7 +125,7 @@ export default function ActionDraftsPage() {
           {drafts.map((draft) => {
             const meta = statusMeta[draft.status] || { label: draft.status, className: "bg-panel text-slate-600 border-line" };
             return (
-              <article key={draft.id} className="rounded-md border border-line bg-white p-5">
+              <article key={draft.id} className="app-panel p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
@@ -148,9 +148,9 @@ export default function ActionDraftsPage() {
               </article>
             );
           })}
-          {drafts.length === 0 && <div className="rounded-md border border-dashed border-line bg-white p-5 text-sm text-slate-500">暂无安全草稿。</div>}
+          {drafts.length === 0 && <div className="app-panel p-5 text-sm text-slate-500">暂无安全草稿。</div>}
 
-          <section className="rounded-md border border-line bg-white p-5">
+          <section className="app-panel p-5">
             <div className="flex items-center gap-2 font-semibold text-ink"><Send className="h-4 w-4 text-teal-700" />审计时间线</div>
             <div className="mt-4 space-y-0">
               {audits.slice(0, 10).map((item, index) => (

@@ -1,20 +1,20 @@
 import { clsx } from "clsx";
+import { Sparkles, type LucideIcon } from "@/components/ui/sketch-icons";
 
 export function Card({ className, children }: { className?: string; children: React.ReactNode }) {
   return (
-    <section className={clsx("rounded-lg border border-line/80 bg-white/90 p-5 shadow-sm shadow-slate-200/60 backdrop-blur", className)}>
+    <section className={clsx("app-card rounded-xl border border-line bg-white p-5", className)}>
       {children}
     </section>
   );
 }
 
-export function PageTitle({ title, description }: { title: string; description: string }) {
+export function PageTitle({ title, description, eyebrow = "FORGEPILOT WORKSPACE", icon: Icon = Sparkles }: { title: string; description: string; eyebrow?: string; icon?: LucideIcon }) {
   return (
-    <div className="mb-6 flex flex-col gap-2 border-b border-line/80 pb-5">
-      <div className="text-xs font-medium uppercase tracking-[0.18em] text-accent">ForgePilot AI</div>
-      <h1 className="text-2xl font-semibold tracking-normal text-ink md:text-3xl">{title}</h1>
-      <p className="max-w-3xl text-sm leading-6 text-slate-600">{description}</p>
-    </div>
+    <header className="app-page-heading">
+      <span className="app-page-heading__icon"><Icon size={24} aria-hidden="true" /></span>
+      <div><span className="app-page-heading__eyebrow">{eyebrow}</span><h1>{title}</h1><p>{description}</p></div>
+    </header>
   );
 }
 
@@ -22,7 +22,7 @@ export function PrimaryButton({ children, className, ...props }: React.ButtonHTM
   return (
     <button
       className={clsx(
-        "inline-flex items-center justify-center rounded-md bg-accent px-4 py-2 text-sm font-medium text-white shadow-sm shadow-teal-900/10 transition hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-60",
+        "app-primary inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60",
         className
       )}
       {...props}
@@ -36,7 +36,7 @@ export function GhostButton({ children, className, ...props }: React.ButtonHTMLA
   return (
     <button
       className={clsx(
-        "w-full rounded-md border border-line bg-white px-3 py-2 text-left text-sm text-slate-700 transition hover:border-teal-200 hover:bg-teal-50/70 hover:text-teal-900",
+        "app-ghost w-full rounded-md border border-line bg-white px-3 py-2 text-left text-sm text-slate-700 transition hover:border-teal-200 hover:bg-teal-50/70 hover:text-teal-900",
         className
       )}
       {...props}
